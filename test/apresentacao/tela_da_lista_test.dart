@@ -1,0 +1,85 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mercador_app/app/dependencias.dart';
+import 'package:mercador_app/app/mercador_app.dart';
+import 'package:mercador_app/core/resultado.dart';
+import 'package:mercador_app/dominio/entidades/localizacao.dart';
+import 'package:mercador_app/dominio/entidades/pedido_de_recomendacao.dart';
+import 'package:mercador_app/dominio/entidades/produto.dart';
+import 'package:mercador_app/dominio/entidades/recomendacao.dart';
+import 'package:mercador_app/dominio/repositorios/repositorio_de_produtos.dart';
+import 'package:mercador_app/dominio/repositorios/repositorio_de_recomendacoes.dart';
+import 'package:mercador_app/dominio/repositorios/servico_de_localizacao.dart';
+
+/// Dubles que nunca tocam a rede.
+///
+/// Que este teste exista sem subir servidor, sem HTTP e sem GPS e a prova de
+/// que a inversao de dependencia funcionou: `Dependencias.de` aceita qualquer
+/// implementacao dos tres contratos, e nenhuma tela sabe a diferenca.
+class _SemProdutos implements RepositorioDeProdutos {
+  @override
+  Future<Resultado<List<Produto>>> buscarPorTermo(String termo) async =>
+      const Sucesso([]);
+}
+
+class _SemRecomendacoes implements RepositorioDeRecomendacoes {
+  @override
+  Future<Resultado<Recomendacao>> recomendar(
+    PedidoDeRecomendacao pedido,
+  ) async =>
+      const Sucesso(
+        Recomendacao(
+          situacao: SituacaoDaRecomendacao.semMercadosNoRaio,
+          estrategia: 'SAW',
+          pesos: Pesos(preco: 0.5, distancia: 0.2, completude: 0.3),
+          candidatosEncontrados: 0,
+          eliminadosPeloPiso: 0,
+          mercados: [],
+        ),
+      );
+}
+
+class _LocalizacaoFixa implements ServicoDeLocalizacao {
+  @override
+  Future<Resultado<Coordenada>> posicaoAtual() async =>
+      const Sucesso(Coordenada(latitude: -12.95, longitude: -38.44));
+}
+
+Dependencias _dependenciasDeTeste() => Dependencias.de(
+      produtos: _SemProdutos(),
+      recomendacoes: _SemRecomendacoes(),
+      localizacao: _LocalizacaoFixa(),
+    );
+
+void main() {
+  testWidgets('a lista comeca vazia e o botao de consulta fica desligado',
+      (tester) async {
+    await tester.pumpWidget(MercadorApp(dependencias: _dependenciasDeTeste()));
+    await tester.pump();
+
+    expect(find.text('Minha lista'), findsOneWidget);
+    expect(find.textContaining('Monte sua lista'), findsOneWidget);
+    expect(find.text('Buscar produto'), findsOneWidget);
+
+    // Consultar com lista vazia so renderia erro do servidor. A garantia que
+    // importa e comportamental: tocar o botao nao leva a lugar nenhum.
+    // Afirmar isso, em vez de `onPressed == null`, deixa o teste indiferente
+    // a qual classe o botao constroi por dentro — foi justamente o que
+    // quebrou quando ele usava FilledButton.icon.
+    expect(find.text('Ver mercados'), findsOneWidget);
+    await tester.tap(find.text('Ver mercados'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Onde você está'), findsNothing);
+    expect(find.text('Minha lista'), findsOneWidget);
+  });
+
+  testWidgets('o atalho de busca abre a tela de busca', (tester) async {
+    await tester.pumpWidget(MercadorApp(dependencias: _dependenciasDeTeste()));
+    await tester.pump();
+
+    await tester.tap(find.text('Buscar produto'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Digite ao menos duas letras'), findsOneWidget);
+  });
+}

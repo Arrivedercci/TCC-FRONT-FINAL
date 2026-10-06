@@ -1,0 +1,118 @@
+/// Os tres criterios do modelo multicriterio.
+enum Criterio {
+  preco('Preço'),
+  distancia('Distância'),
+  completude('Completude');
+
+  const Criterio(this.rotulo);
+
+  final String rotulo;
+}
+
+/// Os pesos que o servidor usou. O app nao os escolhe: ele os recebe e mostra.
+class Pesos {
+  const Pesos({
+    required this.preco,
+    required this.distancia,
+    required this.completude,
+  });
+
+  final double preco;
+  final double distancia;
+  final double completude;
+
+  double de(Criterio criterio) => switch (criterio) {
+        Criterio.preco => preco,
+        Criterio.distancia => distancia,
+        Criterio.completude => completude,
+      };
+}
+
+/// Por que a resposta veio como veio. Cada valor pede uma tela diferente, e e
+/// por isso que ele e um enum e nao uma lista vazia: lista vazia nao diz se
+/// faltou mercado perto ou se todos foram cortados pelo piso.
+enum SituacaoDaRecomendacao {
+  ok,
+  semMercadosNoRaio,
+  nenhumAtingeCompletudeMinima,
+}
+
+class MercadoRecomendado {
+  const MercadoRecomendado({
+    required this.cnpj,
+    required this.nome,
+    required this.nota,
+    required this.custoCestaEstimado,
+    required this.distanciaKm,
+    required this.completude,
+    required this.itensFaltantes,
+    required this.criterioQueMaisPesou,
+    required this.contribuicoes,
+  });
+
+  final String cnpj;
+  final String nome;
+
+  /// Nota de exibicao, de 0 a 100, arredondada a uma casa pelo servidor.
+  ///
+  /// Internamente o modelo trabalha com `score`, que e CUSTO: menor e melhor
+  /// (ADR-007). A nota e a forma de beneficio, `(1 - score) * 100`. Guardar a
+  /// nota, e nao o score, mantem a tela livre de inverter sinal.
+  final double nota;
+
+  /// Ja somado pelo servidor com BigDecimal. O app nunca faz conta com isto.
+  final double custoCestaEstimado;
+
+  final double distanciaKm;
+
+  /// Fracao da lista que o mercado cobre, entre 0 e 1.
+  final double completude;
+
+  /// GTINs que faltam. O nome de cada um esta na lista do usuario.
+  final List<int> itensFaltantes;
+
+  /// O criterio que mais pesou CONTRA este mercado: o que mais tirou nota.
+  /// Nao e o ponto forte dele.
+  final Criterio criterioQueMaisPesou;
+
+  /// Quanto cada criterio somou ao custo. Sao penalidades: menor e melhor, e
+  /// cada uma vai de zero ate o peso do criterio.
+  final Map<Criterio, double> contribuicoes;
+
+  bool get cestaCompleta => itensFaltantes.isEmpty;
+
+  /// A nota na escala 0..1, que e a que as barras desenham.
+  double get notaNormalizada => (nota / 100).clamp(0.0, 1.0);
+}
+
+class Recomendacao {
+  const Recomendacao({
+    required this.situacao,
+    required this.estrategia,
+    required this.pesos,
+    required this.candidatosEncontrados,
+    required this.eliminadosPeloPiso,
+    required this.mercados,
+  });
+
+  final SituacaoDaRecomendacao situacao;
+
+  /// Nome da estrategia de agregacao usada (SAW, por enquanto). Vai para a
+  /// tela porque a monografia compara estrategias: sem isso, ninguem sabe
+  /// qual delas produziu o ranking que esta vendo.
+  final String estrategia;
+
+  final Pesos pesos;
+  final int candidatosEncontrados;
+  final int eliminadosPeloPiso;
+  final List<MercadoRecomendado> mercados;
+
+  bool get temMercados => mercados.isNotEmpty;
+
+  int get quantidadeCompleta =>
+      mercados.where((mercado) => mercado.cestaCompleta).length;
+
+  /// Ha resultado, mas nenhum mercado tem a lista inteira. Nao e erro: e o
+  /// estado normal de uma cesta com um item raro, e merece tela propria.
+  bool get nenhumMercadoCompleto => temMercados && quantidadeCompleta == 0;
+}

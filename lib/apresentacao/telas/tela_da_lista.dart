@@ -1,0 +1,233 @@
+import 'package:flutter/material.dart';
+
+import '../../app/escopo_do_app.dart';
+import '../../app/rotas.dart';
+import '../../dominio/entidades/lista_de_compras.dart';
+import '../estado/controlador_da_lista.dart';
+import '../tema/cores.dart';
+import '../widgets/botoes.dart';
+import '../widgets/seletor_de_quantidade.dart';
+
+/// Tela inicial: montar a cesta.
+class TelaDaLista extends StatelessWidget {
+  const TelaDaLista({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final lista = EscopoDoApp.de(context).lista;
+
+    return Scaffold(
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: lista,
+          builder: (context, _) => _Conteudo(lista: lista),
+        ),
+      ),
+    );
+  }
+}
+
+class _Conteudo extends StatelessWidget {
+  const _Conteudo({required this.lista});
+
+  final ControladorDaLista lista;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilos = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'MERCADOR',
+                style: estilos.labelSmall?.copyWith(
+                  color: Cores.verde,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.6,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text('Minha lista', style: estilos.displaySmall),
+              const SizedBox(height: 5),
+              Text(
+                lista.estaVazia
+                    ? 'Nenhum produto ainda'
+                    : '${lista.quantidadeDeProdutos} produtos',
+                style: estilos.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+          child: _CampoDeAtalho(aoTocar: () => Rotas.abrirBusca(context)),
+        ),
+        Expanded(
+          child: lista.estaVazia
+              ? const _ListaVazia()
+              : _ItensDaLista(lista: lista),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: BotaoPrimario(
+            rotulo: 'Ver mercados',
+            // Desabilitado em vez de escondido: o botao sumir e reaparecer
+            // faz o rodape pular a cada item adicionado.
+            aoTocar: lista.estaVazia
+                ? null
+                : () => Rotas.abrirLocalizacao(context),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CampoDeAtalho extends StatelessWidget {
+  const _CampoDeAtalho({required this.aoTocar});
+
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Cores.superficie,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: aoTocar,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            border: Border.all(color: Cores.borda),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.search, size: 19, color: Cores.tintaSuave),
+              const SizedBox(width: 10),
+              Text(
+                'Buscar produto',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: Cores.tintaSuave, fontSize: 15),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ListaVazia extends StatelessWidget {
+  const _ListaVazia();
+
+  @override
+  Widget build(BuildContext context) {
+    final estilos = Theme.of(context).textTheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.shopping_basket_outlined,
+              size: 34,
+              color: Cores.tintaSuave,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Monte sua lista e o Mercador diz onde ela sai melhor.',
+              textAlign: TextAlign.center,
+              style: estilos.bodyMedium?.copyWith(color: Cores.tintaSuave),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ItensDaLista extends StatelessWidget {
+  const _ItensDaLista({required this.lista});
+
+  final ControladorDaLista lista;
+
+  @override
+  Widget build(BuildContext context) {
+    final itens = lista.itens;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      decoration: BoxDecoration(
+        color: Cores.superficie,
+        border: Border.all(color: Cores.borda),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListView.separated(
+        padding: EdgeInsets.zero,
+        itemCount: itens.length,
+        separatorBuilder: (_, __) => const Divider(),
+        itemBuilder: (context, indice) => _Linha(
+          item: itens[indice],
+          lista: lista,
+        ),
+      ),
+    );
+  }
+}
+
+class _Linha extends StatelessWidget {
+  const _Linha({required this.item, required this.lista});
+
+  final ItemDaLista item;
+  final ControladorDaLista lista;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilos = Theme.of(context).textTheme;
+    final produto = item.produto;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  produto.descricao,
+                  style: estilos.titleMedium,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (produto.detalhe.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(produto.detalhe, style: estilos.bodySmall),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          SeletorDeQuantidade(
+            quantidade: item.quantidade,
+            rotuloDoProduto: produto.descricao,
+            aoDiminuir: () => lista.diminuir(produto.gtin),
+            aoAumentar: () => lista.aumentar(produto.gtin),
+          ),
+        ],
+      ),
+    );
+  }
+}

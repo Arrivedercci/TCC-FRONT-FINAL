@@ -1,0 +1,91 @@
+import '../../dominio/entidades/pedido_de_recomendacao.dart';
+import '../../dominio/entidades/recomendacao.dart';
+
+abstract final class PedidoDto {
+  /// Monta o corpo de POST /api/recomendacoes.
+  ///
+  /// O campo `pesos` e omitido de proposito: ausente, o servidor usa os pesos
+  /// configurados. Mandar pesos do cliente transformaria a escolha
+  /// metodologica num ajuste de interface.
+  static Map<String, Object?> paraJson(PedidoDeRecomendacao pedido) => {
+        'itens': [
+          for (final item in pedido.lista.itens)
+            {'gtin': item.produto.gtin, 'quantidade': item.quantidade},
+        ],
+        'latitude': pedido.origem.latitude,
+        'longitude': pedido.origem.longitude,
+        'raioKm': pedido.raioKm,
+        if (pedido.municipioIbge != null) 'municipioIbge': pedido.municipioIbge,
+      };
+}
+
+abstract final class RecomendacaoDto {
+  static Recomendacao doJson(Map<String, Object?> json) {
+    final mercados = json['mercados'];
+    if (mercados is! List) {
+      throw const FormatException('lista de mercados ausente');
+    }
+    return Recomendacao(
+      situacao: _situacao(json['situacao']),
+      estrategia: json['estrategia'] as String? ?? 'desconhecida',
+      pesos: _pesos(json['pesos']),
+      candidatosEncontrados: (json['candidatosEncontrados'] as num?)?.toInt() ?? 0,
+      eliminadosPeloPiso: (json['eliminadosPeloPiso'] as num?)?.toInt() ?? 0,
+      mercados: [
+        for (final mercado in mercados)
+          _mercado(mercado as Map<String, Object?>),
+      ],
+    );
+  }
+
+  /// Um valor de situacao desconhecido nao pode virar `ok` por descuido: seria
+  /// mostrar um ranking vazio como se fosse resposta boa. Ele vira
+  /// FormatException e a tela avisa que app e API divergiram.
+  static SituacaoDaRecomendacao _situacao(Object? bruto) => switch (bruto) {
+        'OK' => SituacaoDaRecomendacao.ok,
+        'SEM_MERCADOS_NO_RAIO' => SituacaoDaRecomendacao.semMercadosNoRaio,
+        'NENHUM_ATINGE_COMPLETUDE_MINIMA' =>
+          SituacaoDaRecomendacao.nenhumAtingeCompletudeMinima,
+        _ => throw FormatException('situacao desconhecida: $bruto'),
+      };
+
+  static Pesos _pesos(Object? bruto) {
+    final mapa = bruto is Map<String, Object?> ? bruto : const <String, Object?>{};
+    double peso(String chave) => (mapa[chave] as num?)?.toDouble() ?? 0;
+    return Pesos(
+      preco: peso('preco'),
+      distancia: peso('distancia'),
+      completude: peso('completude'),
+    );
+  }
+
+  static Criterio _criterio(Object? bruto) => switch (bruto) {
+        'PRECO' => Criterio.preco,
+        'DISTANCIA' => Criterio.distancia,
+        'COMPLETUDE' => Criterio.completude,
+        _ => throw FormatException('criterio desconhecido: $bruto'),
+      };
+
+  static MercadoRecomendado _mercado(Map<String, Object?> json) {
+    final faltantes = json['itensFaltantes'];
+    final contribuicoes = json['contribuicoes'];
+    return MercadoRecomendado(
+      cnpj: json['cnpj'] as String? ?? '',
+      nome: json['nome'] as String? ?? 'Mercado sem nome',
+      nota: (json['nota'] as num?)?.toDouble() ?? 0,
+      custoCestaEstimado: (json['custoCestaEstimado'] as num?)?.toDouble() ?? 0,
+      distanciaKm: (json['distanciaKm'] as num?)?.toDouble() ?? 0,
+      completude: (json['completude'] as num?)?.toDouble() ?? 0,
+      itensFaltantes: [
+        if (faltantes is List)
+          for (final gtin in faltantes) (gtin as num).toInt(),
+      ],
+      criterioQueMaisPesou: _criterio(json['criterioQueMaisPesou']),
+      contribuicoes: {
+        if (contribuicoes is Map<String, Object?>)
+          for (final entrada in contribuicoes.entries)
+            _criterio(entrada.key): (entrada.value as num).toDouble(),
+      },
+    );
+  }
+}
