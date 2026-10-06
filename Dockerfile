@@ -1,9 +1,10 @@
 # Etapa 1: compila o app Flutter para web.
-FROM ghcr.io/cirruslabs/flutter:stable AS build
+# Versao fixa: a mesma usada no desenvolvimento. "stable" muda e quebra o pubspec.lock.
+FROM ghcr.io/cirruslabs/flutter:3.22.2 AS build
 
 # Endereco da API embutido no build (ver lib/dados/api/configuracao_da_api.dart).
-# No Dokku: dokku docker-options:add mercador-front build '--build-arg MERCADOR_API=https://...'
-ARG MERCADOR_API=http://localhost:8080
+# Para trocar no Dokku: dokku docker-options:add mercador-front build '--build-arg MERCADOR_API=...'
+ARG MERCADOR_API=http://mercador.app.ic.ufba.br
 
 WORKDIR /app
 COPY pubspec.yaml pubspec.lock ./
