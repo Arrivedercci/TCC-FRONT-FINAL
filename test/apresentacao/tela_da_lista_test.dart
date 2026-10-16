@@ -1,11 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mercador_app/app/dependencias.dart';
 import 'package:mercador_app/app/mercador_app.dart';
+import 'package:mercador_app/core/erros.dart';
 import 'package:mercador_app/core/resultado.dart';
 import 'package:mercador_app/dominio/entidades/localizacao.dart';
+import 'package:mercador_app/dominio/entidades/comparacoes_bwm.dart';
+import 'package:mercador_app/dominio/entidades/origem_sugerida.dart';
+import 'package:mercador_app/dominio/entidades/pesos_elicitados.dart';
 import 'package:mercador_app/dominio/entidades/pedido_de_recomendacao.dart';
 import 'package:mercador_app/dominio/entidades/produto.dart';
 import 'package:mercador_app/dominio/entidades/recomendacao.dart';
+import 'package:mercador_app/dominio/repositorios/repositorio_de_origens.dart';
+import 'package:mercador_app/dominio/repositorios/repositorio_de_pesos.dart';
 import 'package:mercador_app/dominio/repositorios/repositorio_de_produtos.dart';
 import 'package:mercador_app/dominio/repositorios/repositorio_de_recomendacoes.dart';
 import 'package:mercador_app/dominio/repositorios/servico_de_localizacao.dart';
@@ -14,7 +20,7 @@ import 'package:mercador_app/dominio/repositorios/servico_de_localizacao.dart';
 ///
 /// Que este teste exista sem subir servidor, sem HTTP e sem GPS e a prova de
 /// que a inversao de dependencia funcionou: `Dependencias.de` aceita qualquer
-/// implementacao dos tres contratos, e nenhuma tela sabe a diferenca.
+/// implementacao dos cinco contratos, e nenhuma tela sabe a diferenca.
 class _SemProdutos implements RepositorioDeProdutos {
   @override
   Future<Resultado<List<Produto>>> buscarPorTermo(String termo) async =>
@@ -44,10 +50,24 @@ class _LocalizacaoFixa implements ServicoDeLocalizacao {
       const Sucesso(Coordenada(latitude: -12.95, longitude: -38.44));
 }
 
+class _SemOrigens implements RepositorioDeOrigens {
+  @override
+  Future<Resultado<List<OrigemSugerida>>> listar() async =>
+      const Sucesso(<OrigemSugerida>[]);
+}
+
+class _SemPesos implements RepositorioDePesos {
+  @override
+  Future<Resultado<PesosElicitados>> elicitar(ComparacoesBwm comparacoes) async =>
+      const Falha(SemConexao());
+}
+
 Dependencias _dependenciasDeTeste() => Dependencias.de(
       produtos: _SemProdutos(),
       recomendacoes: _SemRecomendacoes(),
       localizacao: _LocalizacaoFixa(),
+      origens: _SemOrigens(),
+      pesos: _SemPesos(),
     );
 
 void main() {

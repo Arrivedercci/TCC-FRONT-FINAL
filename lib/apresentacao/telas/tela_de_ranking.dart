@@ -184,11 +184,84 @@ class _Pesos extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 7),
-        // Os pesos vem do servidor e nao sao ajustaveis aqui. Mostra-los e o
-        // que separa "o app decidiu" de "o modelo decidiu, e assim".
+        // Mostrar os pesos e o que separa "o app decidiu" de "o modelo
+        // decidiu, e assim" — e agora tambem mostra DE QUEM sao os pesos, ja
+        // que eles podem ser os do servidor ou os do proprio usuario.
         Text('Agregação por $estrategia', style: estilos.bodySmall),
+        const SizedBox(height: 10),
+        const _AjustarPrioridades(),
       ],
     );
+  }
+}
+
+/// Convite a elicitar os proprios pesos, oferecido DEPOIS do primeiro ranking.
+///
+/// A ordem e deliberada: cinco perguntas antes de o usuario ver qualquer
+/// resultado cobram dele antes de entregar valor, e pior, pedem que ele opine
+/// sobre pesos sem ter visto o que pesos fazem. Depois do ranking ele ja sabe o
+/// que esta ajustando.
+class _AjustarPrioridades extends StatefulWidget {
+  const _AjustarPrioridades();
+
+  @override
+  State<_AjustarPrioridades> createState() => _AjustarPrioridadesState();
+}
+
+class _AjustarPrioridadesState extends State<_AjustarPrioridades> {
+  Future<void> _abrir() async {
+    final escopo = EscopoDoApp.de(context);
+    final antes = escopo.recomendacao.pesosElicitados;
+
+    await Rotas.abrirPrioridades(context);
+    if (!mounted) return;
+
+    // Comparacao por identidade, nao por valor: PesosElicitados nao define
+    // `==`, entao `antes != depois` significa exatamente "houve uma nova
+    // elicitacao" — inclusive quando o vetor novo e numericamente igual ao
+    // anterior, caso em que reconsultar e inofensivo.
+    if (escopo.recomendacao.pesosElicitados != antes) {
+      await escopo.recomendacao.consultar(escopo.lista.lista);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final escopo = EscopoDoApp.de(context);
+    final proprios = escopo.recomendacao.temPesosProprios;
+
+    return Row(
+      children: [
+        TextButton.icon(
+          onPressed: () => unawaited(_abrir()),
+          icon: const Icon(Icons.tune, size: 17),
+          label: Text(proprios ? 'Revisar prioridades' : 'Ajustar ao meu caso'),
+          style: TextButton.styleFrom(
+            foregroundColor: Cores.tintaMedia,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            textStyle: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        if (proprios)
+          TextButton(
+            onPressed: () => unawaited(_voltarAoPadrao(escopo)),
+            style: TextButton.styleFrom(
+              foregroundColor: Cores.tintaSuave,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              textStyle: const TextStyle(fontSize: 13),
+            ),
+            child: const Text('Voltar ao padrão'),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _voltarAoPadrao(EscopoDoApp escopo) async {
+    escopo.recomendacao.esquecerPesosProprios();
+    await escopo.recomendacao.consultar(escopo.lista.lista);
   }
 }
 

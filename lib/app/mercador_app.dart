@@ -22,6 +22,7 @@ class _MercadorAppState extends State<MercadorApp> {
       ControladorDeRecomendacao(
     recomendarMercados: widget.dependencias.recomendarMercados,
     obterLocalizacao: widget.dependencias.obterLocalizacao,
+    listarOrigens: widget.dependencias.listarOrigens,
   );
 
   @override

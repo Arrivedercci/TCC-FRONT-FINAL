@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../apresentacao/telas/tela_da_lista.dart';
 import '../apresentacao/telas/tela_de_busca.dart';
 import '../apresentacao/telas/tela_de_localizacao.dart';
+import '../apresentacao/telas/tela_de_prioridades.dart';
 import '../apresentacao/telas/tela_de_ranking.dart';
 import '../apresentacao/telas/tela_do_mercado.dart';
 import '../dominio/entidades/recomendacao.dart';
@@ -24,6 +25,11 @@ abstract final class Rotas {
   static Future<void> abrirLocalizacao(BuildContext context) =>
       Navigator.of(context).push<void>(
         MaterialPageRoute(builder: (_) => const TelaDeLocalizacao()),
+      );
+
+  static Future<void> abrirPrioridades(BuildContext context) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => const TelaDePrioridades()),
       );
 
   static Future<void> abrirRanking(BuildContext context) =>

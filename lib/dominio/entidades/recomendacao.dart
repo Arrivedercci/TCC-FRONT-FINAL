@@ -9,7 +9,14 @@ enum Criterio {
   final String rotulo;
 }
 
-/// Os pesos que o servidor usou. O app nao os escolhe: ele os recebe e mostra.
+/// Os pesos que o servidor usou na resposta — e, desde a elicitacao por BWM,
+/// tambem os que o app pode ENVIAR no pedido.
+///
+/// O comentario anterior aqui dizia que o app nao escolhe pesos, so recebe e
+/// mostra. Isso valia enquanto havia um unico vetor; com a camada 2 da
+/// metodologia cada respondente tem o proprio. O que o app continua nao fazendo
+/// e inventar pesos: os que ele envia vem sempre de /api/pesos/bwm, e a
+/// resposta devolve os que o servidor de fato usou.
 class Pesos {
   const Pesos({
     required this.preco,

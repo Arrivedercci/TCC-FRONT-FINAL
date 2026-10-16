@@ -16,6 +16,16 @@ abstract final class PedidoDto {
         'longitude': pedido.origem.longitude,
         'raioKm': pedido.raioKm,
         if (pedido.municipioIbge != null) 'municipioIbge': pedido.municipioIbge,
+        // Omitido quando nulo, nao enviado como null: o servidor distingue
+        // "nao informado" (usa os pesos dele) de um vetor informado, e um null
+        // explicito no corpo pediria ao desserializador para decidir qual dos
+        // dois e.
+        if (pedido.pesos != null)
+          'pesos': {
+            'preco': pedido.pesos!.preco,
+            'distancia': pedido.pesos!.distancia,
+            'completude': pedido.pesos!.completude,
+          },
       };
 }
 
