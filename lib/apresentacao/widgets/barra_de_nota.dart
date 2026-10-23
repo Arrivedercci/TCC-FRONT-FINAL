@@ -19,7 +19,7 @@ class BarraDeNota extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         child: LinearProgressIndicator(
           value: fracao,
-          minHeight: 6,
+          minHeight: 8,
           backgroundColor: Cores.trilha,
           valueColor: AlwaysStoppedAnimation<Color>(
             destacada ? Cores.verde : Cores.verdeMedio,

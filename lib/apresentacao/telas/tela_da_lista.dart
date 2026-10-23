@@ -56,9 +56,7 @@ class _Conteudo extends StatelessWidget {
               Text('Minha lista', style: estilos.displaySmall),
               const SizedBox(height: 5),
               Text(
-                lista.estaVazia
-                    ? 'Nenhum produto ainda'
-                    : '${lista.quantidadeDeProdutos} produtos',
+                lista.estaVazia ? 'Nenhum produto ainda' : _resumo(lista),
                 style: estilos.bodySmall,
               ),
             ],
@@ -113,12 +111,22 @@ class _CampoDeAtalho extends StatelessWidget {
             children: [
               const Icon(Icons.search, size: 19, color: Cores.tintaSuave),
               const SizedBox(width: 10),
-              Text(
-                'Buscar produto',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: Cores.tintaSuave, fontSize: 15),
+              Expanded(
+                child: Text(
+                  'Buscar produto',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(color: Cores.tintaSuave, fontSize: 15),
+                ),
+              ),
+              // A seta e o que separa isto de um campo de texto. Sem ela o
+              // controle e identico a uma caixa de digitacao, e quem toca
+              // espera teclado em vez de outra tela.
+              const Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: Cores.tintaSuave,
               ),
             ],
           ),
@@ -134,7 +142,11 @@ class _ListaVazia extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estilos = Theme.of(context).textTheme;
-    return Center(
+    // Acima do centro geometrico: centralizado de verdade, o bloco cai perto
+    // do rodape e deixa um vao grande logo abaixo do campo de busca, que e
+    // para onde o olho vai depois do titulo.
+    return Align(
+      alignment: const Alignment(0, -0.45),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 40),
         child: Column(
@@ -158,6 +170,20 @@ class _ListaVazia extends StatelessWidget {
   }
 }
 
+/// "2 produtos · 3 itens" — os dois numeros so coincidem quando ninguem pediu
+/// duas unidades do mesmo produto, e e ai que o numero sozinho mente.
+///
+/// Funcao de biblioteca e nao metodo estatico de um dos widgets: quem a chama
+/// e `_Conteudo`, e pendura-la noutra classe obrigaria a qualificar a chamada
+/// sem ganhar nada.
+String _resumo(ControladorDaLista lista) {
+  final produtos = lista.quantidadeDeProdutos;
+  final unidades = lista.itens.fold<int>(0, (soma, i) => soma + i.quantidade);
+  final parteProdutos = produtos == 1 ? '1 produto' : '$produtos produtos';
+  if (unidades == produtos) return parteProdutos;
+  return '$parteProdutos · $unidades itens';
+}
+
 class _ItensDaLista extends StatelessWidget {
   const _ItensDaLista({required this.lista});
 
@@ -166,21 +192,29 @@ class _ItensDaLista extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final itens = lista.itens;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: Cores.superficie,
-        border: Border.all(color: Cores.borda),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: ListView.separated(
-        padding: EdgeInsets.zero,
-        itemCount: itens.length,
-        separatorBuilder: (_, __) => const Divider(),
-        itemBuilder: (context, indice) => _Linha(
-          item: itens[indice],
-          lista: lista,
+    // `Align` no topo mais `shrinkWrap` dao ao cartao a altura dos itens em vez
+    // de estica-lo ate o rodape: com dois itens, a moldura branca ocupava meia
+    // tela vazia. A lista continua rolando quando passa da altura disponivel, e
+    // o custo de medir tudo e irrelevante numa lista de compras.
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(
+          color: Cores.superficie,
+          border: Border.all(color: Cores.borda),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListView.separated(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          itemCount: itens.length,
+          separatorBuilder: (_, __) => const Divider(),
+          itemBuilder: (context, indice) => _Linha(
+            item: itens[indice],
+            lista: lista,
+          ),
         ),
       ),
     );
@@ -207,7 +241,7 @@ class _Linha extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  produto.descricao,
+                  produto.rotulo,
                   style: estilos.titleMedium,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -222,7 +256,7 @@ class _Linha extends StatelessWidget {
           const SizedBox(width: 10),
           SeletorDeQuantidade(
             quantidade: item.quantidade,
-            rotuloDoProduto: produto.descricao,
+            rotuloDoProduto: produto.rotulo,
             aoDiminuir: () => lista.diminuir(produto.gtin),
             aoAumentar: () => lista.aumentar(produto.gtin),
           ),

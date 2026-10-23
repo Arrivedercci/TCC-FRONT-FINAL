@@ -1,3 +1,4 @@
+import '../../core/texto.dart';
 import 'localizacao.dart';
 
 /// Um ponto de partida que o usuario pode escolher em vez de dar a localizacao.
@@ -27,54 +28,12 @@ class OrigemSugerida {
   /// Quantos mercados daquele bairro tem preco vigente.
   final int mercados;
 
-  static const Set<String> _conectivos = {'de', 'da', 'do', 'das', 'dos', 'e'};
-
-  static final RegExp _romano = RegExp(r'^[IVXLCDM]+$');
-
-  static final RegExp _espacos = RegExp(r'\s+');
-
   /// "BOCA DO RIO" -> "Boca do Rio"; "CABULA VI" -> "Cabula VI".
   ///
-  /// A formatacao vive aqui, e nao numa coluna do banco, porque e decisao de
-  /// apresentacao: o identificador continua sendo o valor cru, que e o que vai
-  /// e volta da API.
-  ///
-  /// O caso do numeral romano importa: capitalizar palavra por palavra
-  /// transformaria "CABULA VI" em "Cabula Vi", que parece defeito. A regra olha
-  /// a palavra inteira e so preserva a caixa quando ela e composta apenas de
-  /// letras romanas — nenhum nome de bairro da base cai nisso por acidente,
-  /// porque qualquer vogal fora de I e V (A, E, O) ja exclui a palavra.
-  String get rotulo {
-    final palavras = bairro.trim().split(_espacos);
-    final saida = <String>[];
-
-    for (var i = 0; i < palavras.length; i++) {
-      final palavra = palavras[i];
-      if (palavra.isEmpty) continue;
-
-      if (_romano.hasMatch(palavra)) {
-        saida.add(palavra);
-        continue;
-      }
-
-      final minuscula = palavra.toLowerCase();
-      if (i > 0 && _conectivos.contains(minuscula)) {
-        saida.add(minuscula);
-        continue;
-      }
-
-      saida.add(_capitalizarPartes(minuscula));
-    }
-
-    return saida.isEmpty ? bairro : saida.join(' ');
-  }
-
-  /// "chame-chame" -> "Chame-Chame": o hifen tambem separa nome proprio.
-  static String _capitalizarPartes(String palavra) => palavra
-      .split('-')
-      .map((parte) =>
-          parte.isEmpty ? parte : parte[0].toUpperCase() + parte.substring(1))
-      .join('-');
+  /// A regra mora em `core/texto.dart` porque a descricao de produto precisa
+  /// exatamente da mesma: as duas vem da mesma fonte, em CAIXA ALTA. Duas
+  /// copias da regra divergiriam na primeira correcao.
+  String get rotulo => emCaixaDeNome(bairro);
 
   /// "19 mercados" / "1 mercado".
   String get detalhe => mercados == 1 ? '1 mercado' : '$mercados mercados';

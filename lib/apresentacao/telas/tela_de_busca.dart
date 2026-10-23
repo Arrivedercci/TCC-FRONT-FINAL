@@ -140,7 +140,7 @@ class _Resultado extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${produto.descricao} entrou na lista'),
+          content: Text('${produto.rotulo} entrou na lista'),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -169,7 +169,7 @@ class _CartaoDeProduto extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(produto.descricao, style: estilos.titleMedium),
+                Text(produto.rotulo, style: estilos.titleMedium),
                 if (produto.detalhe.isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Text(produto.detalhe, style: estilos.bodySmall),
@@ -183,8 +183,8 @@ class _CartaoDeProduto extends StatelessWidget {
             icon: Icon(jaNaLista ? Icons.done : Icons.add),
             color: jaNaLista ? Cores.verdeMedio : Cores.verde,
             tooltip: jaNaLista
-                ? 'Somar mais um ${produto.descricao}'
-                : 'Adicionar ${produto.descricao}',
+                ? 'Somar mais um ${produto.rotulo}'
+                : 'Adicionar ${produto.rotulo}',
             constraints: const BoxConstraints.tightFor(width: 48, height: 48),
           ),
         ],

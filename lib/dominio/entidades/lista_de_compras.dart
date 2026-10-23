@@ -62,7 +62,7 @@ class ListaDeCompras {
   /// faltantes so por GTIN; o nome esta aqui, porque a lista e do usuario.
   String? descricaoDe(int gtin) {
     for (final item in _itens) {
-      if (item.produto.gtin == gtin) return item.produto.descricao;
+      if (item.produto.gtin == gtin) return item.produto.rotulo;
     }
     return null;
   }

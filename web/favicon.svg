@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Mercador">
+  <title>Mercador</title>
+  <rect width="512" height="512" fill="#17564A"/>
+  <path d="M92 244 L420 160" fill="none" stroke="#F6F3EC" stroke-width="46" stroke-linecap="round"/>
+  <path d="M256 208 L352 376 L160 376 Z" fill="#F6F3EC"/>
+</svg>

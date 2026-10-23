@@ -20,7 +20,15 @@ abstract final class Cores {
   /// Verde: identidade e acao.
   static const Color verde = Color(0xFF17564A);
   static const Color verdeEscuro = Color(0xFF0E3F36);
-  static const Color verdeMedio = Color(0xFF4E8E7F);
+  /// Barras de nota e de contribuicao, e o icone de "ja esta na lista".
+  ///
+  /// Era 0xFF4E8E7F e foi escurecido: contra a trilha (0xFFE7E2D8) aquele tom
+  /// dava 2,96:1, abaixo dos 3:1 que a WCAG exige de elemento grafico. A barra
+  /// de nota e o resultado do metodo, e so dava para ver quanto estava cheia
+  /// no primeiro colocado, que usa o verde cheio. Este tom da 4,04:1 e continua
+  /// claramente mais claro que `verde` (6,60:1), que e o que separa a barra
+  /// destacada das demais.
+  static const Color verdeMedio = Color(0xFF3E7764);
   static const Color verdeTenue = Color(0xFFE4EDE9);
 
   /// Terracota: so dinheiro e alerta. Usar em mais coisas apagaria o sinal.

@@ -1,3 +1,5 @@
+import '../../core/texto.dart';
+
 /// Um produto do catalogo, identificado pelo GTIN.
 ///
 /// O GTIN e `int` e nao `String`. Em Dart nativo `int` tem 64 bits; na web
@@ -21,6 +23,11 @@ class Produto {
   final String? unidadeMedida;
   final double? quantidadeEmbalagem;
   final String? categoria;
+
+  /// O nome como a tela mostra. A fonte grava em CAIXA ALTA; aqui ele vira
+  /// caixa de nome. `descricao` continua crua, para busca e para o que for
+  /// comparado com o dado.
+  String get rotulo => emCaixaDeNome(descricao);
 
   /// "Betania · 1 L" — o que aparece embaixo do nome nas listagens.
   String get detalhe {

@@ -193,7 +193,7 @@ class _LinhaDeCriterio extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
               value: proporcao.clamp(0.0, 1.0),
-              minHeight: 6,
+              minHeight: 8,
               backgroundColor: Cores.trilha,
               valueColor: const AlwaysStoppedAnimation<Color>(Cores.verdeMedio),
             ),
