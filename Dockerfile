@@ -8,19 +8,26 @@ FROM ghcr.io/cirruslabs/flutter:3.22.2 AS build
 # `docker-options:add --build-arg` que a linha abaixo sugeria NAO esta na lista
 # de comandos permitidos do GRACO, entao o jeito de trocar e editar este ARG.
 #
-# HTTPS: TENTADO E REVERTIDO em 14/10/2026. O IC tem certificado curinga, mas
-# https://mercador.app.ic.ufba.br devolve erro de certificado -- provavelmente o
-# curinga e para *.ic.ufba.br, que NAO cobre nomes dois niveis abaixo
-# (mercador.app.ic.ufba.br), ou os apps nao estao mapeados na 443. A verificar
-# com `curl.exe -vI` no nome servido.
+# HTTPS: RESOLVIDO em 23/10/2026. O backend passou a mapear 80 -> 8080 e
+# 443 -> 8080, e https://mercador.app.ic.ufba.br responde.
 #
-# Quando o TLS estiver resolvido, trocar por https:// e dar push. O CORS do
-# backend ja aceita as duas origens do front, entao e so esta linha.
+# Esta linha ESTAVA em http:// e era a unica causa de o front nao conversar com
+# o back depois que o TLS do front subiu. O sintoma enganava: a tela carregava
+# inteira e nenhuma requisicao completava, sem erro visivel na interface.
 #
-# O esquema tem de ser o MESMO nos dois lados: pagina em https chamando API em
-# http e conteudo misto, e o navegador bloqueia sem avisar -- a tela carrega e
-# nenhuma requisicao completa.
-ARG MERCADOR_API=http://mercador.app.ic.ufba.br
+# O esquema tem de ser o MESMO nos dois lados. Pagina em https chamando API em
+# http e conteudo misto, e o navegador bloqueia ANTES de sair da maquina:
+#
+#   Mixed Content: The page at 'https://mercador-front.app.ic.ufba.br/' was
+#   loaded over HTTPS, but requested an insecure resource
+#   'http://mercador.app.ic.ufba.br/api/produtos?termo=leite'. This request has
+#   been blocked; the content must be served over HTTPS.
+#
+# Como se reconhece sem abrir o console: a chamada http falha em ~1 ms, porque a
+# requisicao nem e emitida. Falha de rede de verdade demora. Medido no navegador
+# em 23/10: http falhou em 1 ms, https devolveu 200 em 419 ms com dados, e o
+# CORS passou -- a chamada partiu da origem https do front.
+ARG MERCADOR_API=https://mercador.app.ic.ufba.br
 
 WORKDIR /app
 COPY pubspec.yaml pubspec.lock ./
