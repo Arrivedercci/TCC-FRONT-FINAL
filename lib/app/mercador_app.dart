@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../apresentacao/estado/controlador_da_lista.dart';
@@ -17,13 +19,23 @@ class MercadorApp extends StatefulWidget {
 }
 
 class _MercadorAppState extends State<MercadorApp> {
-  late final ControladorDaLista _lista = ControladorDaLista();
+  late final ControladorDaLista _lista = ControladorDaLista(
+    deposito: widget.dependencias.depositoDaLista,
+  );
   late final ControladorDeRecomendacao _recomendacao =
       ControladorDeRecomendacao(
     recomendarMercados: widget.dependencias.recomendarMercados,
     obterLocalizacao: widget.dependencias.obterLocalizacao,
     listarOrigens: widget.dependencias.listarOrigens,
   );
+
+  @override
+  void initState() {
+    super.initState();
+    // Aqui e nao em didChangeDependencies: as dependencias vem do proprio
+    // widget, nao da arvore, entao nao ha motivo para esperar.
+    unawaited(_lista.restaurar());
+  }
 
   @override
   void dispose() {

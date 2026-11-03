@@ -15,7 +15,9 @@ dependencies:
   # Fica confinada em dados/localizacao, atras de ServicoDeLocalizacao.
   geolocator: ^12.0.0
   intl: ^0.19.0
-  google_fonts: ^6.2.1
+  # Armazenamento do proprio aparelho (localStorage na web, XML no Android).
+  # Fica confinada em dados/persistencia, atras de DepositoDaLista.
+  shared_preferences: ^2.3.2
 
 dev_dependencies:
   flutter_test:
@@ -24,3 +26,14 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Fontes EMBARCADAS, nao baixadas (ADR-012). Sao os arquivos variaveis do
+  # repositorio google/fonts, com as licencas OFL ao lado. Um arquivo por
+  # familia cobre todos os pesos pelo eixo `wght` — ver a extensao `comPeso`
+  # em tema/tema_mercador.dart, sem a qual o negrito nao aparece.
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces.ttf
+    - family: PublicSans
+      fonts:
+        - asset: assets/fonts/PublicSans.ttf

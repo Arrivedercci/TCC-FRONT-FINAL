@@ -44,10 +44,47 @@ enum SituacaoDaRecomendacao {
   nenhumAtingeCompletudeMinima,
 }
 
+/// Uma linha da cesta: de onde veio o total.
+///
+/// Tres estados, e a diferenca entre eles muda o que a tela diz:
+///
+/// - **vendido aqui** — preco presente, `imputado` falso;
+/// - **imputado** — o mercado nao vende; entrou pela mediana regional
+///   (ADR-007). Conta no custo e desconta na completude;
+/// - **sem referencia** — nao ha preco em lugar nenhum da base. Fica fora do
+///   custo E da completude, e por isso precisa ser dito: senao o item some da
+///   cesta sem explicacao.
+class ItemDaCesta {
+  const ItemDaCesta({
+    required this.gtin,
+    required this.quantidade,
+    required this.imputado,
+    required this.semReferencia,
+    this.precoUnitario,
+    this.subtotal,
+  });
+
+  final int gtin;
+  final int quantidade;
+
+  /// Nulo quando nao ha preco. Ja arredondado a dois decimais pelo servidor,
+  /// de modo que `precoUnitario * quantidade == subtotal` vale exatamente.
+  final double? precoUnitario;
+
+  final double? subtotal;
+
+  final bool imputado;
+  final bool semReferencia;
+
+  bool get vendidoAqui => !imputado && !semReferencia;
+}
+
 class MercadoRecomendado {
   const MercadoRecomendado({
     required this.cnpj,
     required this.nome,
+    required this.itens,
+    this.bairro,
     required this.nota,
     required this.custoCestaEstimado,
     required this.distanciaKm,
@@ -59,6 +96,13 @@ class MercadoRecomendado {
 
   final String cnpj;
   final String nome;
+
+  /// Como esta gravado no estabelecimento. Nulo quando a fonte nao informou.
+  final String? bairro;
+
+  /// A conta item a item. Vazia quando o servidor ainda nao a devolve — a tela
+  /// cai no resumo antigo em vez de mostrar uma tabela vazia.
+  final List<ItemDaCesta> itens;
 
   /// Nota de exibicao, de 0 a 100, arredondada a uma casa pelo servidor.
   ///

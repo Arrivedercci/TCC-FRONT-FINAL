@@ -5,11 +5,13 @@ import 'package:mercador_app/core/erros.dart';
 import 'package:mercador_app/core/resultado.dart';
 import 'package:mercador_app/dominio/entidades/localizacao.dart';
 import 'package:mercador_app/dominio/entidades/comparacoes_bwm.dart';
+import 'package:mercador_app/dominio/entidades/lista_de_compras.dart';
 import 'package:mercador_app/dominio/entidades/origem_sugerida.dart';
 import 'package:mercador_app/dominio/entidades/pesos_elicitados.dart';
 import 'package:mercador_app/dominio/entidades/pedido_de_recomendacao.dart';
 import 'package:mercador_app/dominio/entidades/produto.dart';
 import 'package:mercador_app/dominio/entidades/recomendacao.dart';
+import 'package:mercador_app/dominio/repositorios/deposito_da_lista.dart';
 import 'package:mercador_app/dominio/repositorios/repositorio_de_origens.dart';
 import 'package:mercador_app/dominio/repositorios/repositorio_de_pesos.dart';
 import 'package:mercador_app/dominio/repositorios/repositorio_de_produtos.dart';
@@ -20,7 +22,7 @@ import 'package:mercador_app/dominio/repositorios/servico_de_localizacao.dart';
 ///
 /// Que este teste exista sem subir servidor, sem HTTP e sem GPS e a prova de
 /// que a inversao de dependencia funcionou: `Dependencias.de` aceita qualquer
-/// implementacao dos cinco contratos, e nenhuma tela sabe a diferenca.
+/// implementacao dos seis contratos, e nenhuma tela sabe a diferenca.
 class _SemProdutos implements RepositorioDeProdutos {
   @override
   Future<Resultado<List<Produto>>> buscarPorTermo(String termo) async =>
@@ -62,12 +64,21 @@ class _SemPesos implements RepositorioDePesos {
       const Falha(SemConexao());
 }
 
+class _SemDeposito implements DepositoDaLista {
+  @override
+  Future<ListaDeCompras> ler() async => const ListaDeCompras.vazia();
+
+  @override
+  Future<void> gravar(ListaDeCompras lista) async {}
+}
+
 Dependencias _dependenciasDeTeste() => Dependencias.de(
       produtos: _SemProdutos(),
       recomendacoes: _SemRecomendacoes(),
       localizacao: _LocalizacaoFixa(),
       origens: _SemOrigens(),
       pesos: _SemPesos(),
+      deposito: _SemDeposito(),
     );
 
 void main() {

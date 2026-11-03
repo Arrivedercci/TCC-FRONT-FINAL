@@ -76,12 +76,27 @@ abstract final class RecomendacaoDto {
         _ => throw FormatException('criterio desconhecido: $bruto'),
       };
 
+  static ItemDaCesta _item(Map<String, Object?> json) => ItemDaCesta(
+        gtin: (json['gtin'] as num?)?.toInt() ?? 0,
+        quantidade: (json['quantidade'] as num?)?.toInt() ?? 1,
+        precoUnitario: (json['precoUnitario'] as num?)?.toDouble(),
+        subtotal: (json['subtotal'] as num?)?.toDouble(),
+        imputado: json['imputado'] as bool? ?? false,
+        semReferencia: json['semReferencia'] as bool? ?? false,
+      );
+
   static MercadoRecomendado _mercado(Map<String, Object?> json) {
     final faltantes = json['itensFaltantes'];
     final contribuicoes = json['contribuicoes'];
+    final itens = json['itens'];
     return MercadoRecomendado(
       cnpj: json['cnpj'] as String? ?? '',
       nome: json['nome'] as String? ?? 'Mercado sem nome',
+      bairro: json['bairro'] as String?,
+      itens: [
+        if (itens is List)
+          for (final item in itens) _item(item as Map<String, Object?>),
+      ],
       nota: (json['nota'] as num?)?.toDouble() ?? 0,
       custoCestaEstimado: (json['custoCestaEstimado'] as num?)?.toDouble() ?? 0,
       distanciaKm: (json['distanciaKm'] as num?)?.toDouble() ?? 0,

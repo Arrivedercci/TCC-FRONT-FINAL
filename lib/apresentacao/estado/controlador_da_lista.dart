@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../dominio/entidades/lista_de_compras.dart';
 import '../../dominio/entidades/produto.dart';
+import '../../dominio/repositorios/deposito_da_lista.dart';
 
 /// Dono da lista de compras.
 ///
@@ -10,6 +13,11 @@ import '../../dominio/entidades/produto.dart';
 /// permite mexer na lista sem disparar consulta, e reconsultar sem remontar
 /// a lista.
 class ControladorDaLista extends ChangeNotifier {
+  ControladorDaLista({required DepositoDaLista deposito})
+      : _deposito = deposito;
+
+  final DepositoDaLista _deposito;
+
   ListaDeCompras _lista = const ListaDeCompras.vazia();
 
   ListaDeCompras get lista => _lista;
@@ -21,6 +29,19 @@ class ControladorDaLista extends ChangeNotifier {
   int get quantidadeDeProdutos => _lista.quantidadeDeProdutos;
 
   bool contem(int gtin) => _lista.contem(gtin);
+
+  /// Traz de volta a lista da sessao anterior. Chamado uma vez, na abertura.
+  ///
+  /// Comeca vazia e e preenchida depois, em vez de a tela esperar: o app abre
+  /// imediatamente e a lista aparece quando chega. Numa lista guardada no
+  /// proprio aparelho isso e questao de milissegundos, mas a tela nao fica
+  /// refem do armazenamento.
+  Future<void> restaurar() async {
+    final guardada = await _deposito.ler();
+    if (guardada.estaVazia) return;
+    _lista = guardada;
+    notifyListeners();
+  }
 
   void adicionar(Produto produto, {int quantidade = 1}) =>
       _substituir(_lista.adicionar(produto, quantidade: quantidade));
@@ -53,5 +74,8 @@ class ControladorDaLista extends ChangeNotifier {
     if (identical(nova, _lista)) return;
     _lista = nova;
     notifyListeners();
+    // Grava sem segurar a tela. Escrever e conveniencia: se falhar, a lista
+    // desta sessao continua inteira e `gravar` ja absorveu o erro.
+    unawaited(_deposito.gravar(_lista));
   }
 }

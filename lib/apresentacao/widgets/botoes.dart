@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../tema/cores.dart';
+import '../tema/tema_mercador.dart';
 
 /// Altura minima de alvo de toque. 44 e o piso das diretrizes de
 /// acessibilidade; abaixo disso o erro de toque cresce muito.
@@ -28,7 +29,7 @@ class BotaoPrimario extends StatelessWidget {
       // Desabilitado nao pode parecer clicavel: fundo de borda, texto suave.
       disabledBackgroundColor: Cores.borda,
       disabledForegroundColor: Cores.tintaSuave,
-      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      textStyle: const TextStyle(fontSize: 16).comPeso(FontWeight.w600),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );
 
@@ -75,7 +76,7 @@ class BotaoSecundario extends StatelessWidget {
           backgroundColor: Cores.superficie,
           foregroundColor: Cores.tinta,
           side: const BorderSide(color: Cores.borda),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 15).comPeso(FontWeight.w600),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),

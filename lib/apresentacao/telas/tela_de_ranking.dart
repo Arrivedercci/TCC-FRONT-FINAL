@@ -239,10 +239,8 @@ class _AjustarPrioridadesState extends State<_AjustarPrioridades> {
           style: TextButton.styleFrom(
             foregroundColor: Cores.tintaMedia,
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            textStyle: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            textStyle: const TextStyle(fontSize: 13)
+                .comPeso(FontWeight.w600),
           ),
         ),
         if (proprios)
@@ -282,9 +280,8 @@ class _Pilula extends StatelessWidget {
           texto,
           style: const TextStyle(
             fontSize: 11.5,
-            fontWeight: FontWeight.w600,
             color: Cores.tintaMedia,
-          ),
+          ).comPeso(FontWeight.w600),
         ),
       );
 }

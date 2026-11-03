@@ -9,6 +9,7 @@ import '../../dominio/entidades/origem_sugerida.dart';
 import '../estado/controlador_de_recomendacao.dart';
 import '../estado/estado_de_carga.dart';
 import '../tema/cores.dart';
+import '../tema/tema_mercador.dart';
 import '../widgets/avisos.dart';
 import '../widgets/botoes.dart';
 
@@ -161,10 +162,9 @@ class _SeletorDeBairro extends StatelessWidget {
       children: [
         Text(
           'Ou escolha um bairro',
-          style: estilos.bodySmall?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: Cores.tintaMedia,
-          ),
+          style: estilos.bodySmall
+              ?.copyWith(color: Cores.tintaMedia)
+              .comPeso(FontWeight.w600),
         ),
         const SizedBox(height: 9),
         switch (controlador.origens) {
@@ -318,10 +318,9 @@ class _SeletorDeRaio extends StatelessWidget {
       children: [
         Text(
           'Raio de busca',
-          style: estilos.bodySmall?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: Cores.tintaMedia,
-          ),
+          style: estilos.bodySmall
+              ?.copyWith(color: Cores.tintaMedia)
+              .comPeso(FontWeight.w600),
         ),
         const SizedBox(height: 9),
         Row(

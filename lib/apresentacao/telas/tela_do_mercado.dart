@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/escopo_do_app.dart';
+import '../../core/texto.dart';
 import '../../dominio/entidades/lista_de_compras.dart';
 import '../../dominio/entidades/recomendacao.dart';
 import '../formato/formatos.dart';
@@ -35,15 +36,19 @@ class TelaDoMercado extends StatelessWidget {
           children: [
             Text(mercado.nome, style: estilos.headlineSmall),
             const SizedBox(height: 6),
-            Text(
-              '${Formatos.distancia(mercado.distanciaKm)} em linha reta',
-              style: estilos.bodySmall,
-            ),
+            Text(_ondeFica(mercado), style: estilos.bodySmall),
             const SizedBox(height: 16),
             _Total(mercado: mercado, totalDeItens: totalDeItens),
+            if (mercado.itens.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _Cesta(mercado: mercado, lista: escopo.lista.lista),
+            ],
             const SizedBox(height: 16),
             _PorQueEstaPosicao(mercado: mercado),
-            if (!mercado.cestaCompleta) ...[
+            // So quando a conta item a item nao veio: ela ja marca o que falta
+            // em cada linha, e manter os dois seria dizer a mesma coisa duas
+            // vezes em telas diferentes.
+            if (mercado.itens.isEmpty && !mercado.cestaCompleta) ...[
               const SizedBox(height: 16),
               _Faltantes(mercado: mercado, lista: escopo.lista.lista),
             ],
@@ -56,6 +61,147 @@ class TelaDoMercado extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// "Boca do Rio · 1,4 km em linha reta". Sem bairro, so a distancia.
+  ///
+  /// O bairro chega da fonte em CAIXA ALTA, como tudo nela.
+  static String _ondeFica(MercadoRecomendado mercado) {
+    final distancia =
+        '${Formatos.distancia(mercado.distanciaKm)} em linha reta';
+    final bairro = mercado.bairro;
+    if (bairro == null || bairro.trim().isEmpty) return distancia;
+    return '${emCaixaDeNome(bairro)} · $distancia';
+  }
+}
+
+/// A conta item a item: de onde veio o total.
+///
+/// Substitui o cartao "Nao encontrado aqui" quando o servidor manda os itens.
+/// Aquele cartao dizia o que faltava; este diz o que faltava E quanto cada
+/// coisa custou — e marca o faltante na propria linha, onde a pessoa esta
+/// olhando o preco.
+class _Cesta extends StatelessWidget {
+  const _Cesta({required this.mercado, required this.lista});
+
+  final MercadoRecomendado mercado;
+  final ListaDeCompras lista;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilos = Theme.of(context).textTheme;
+    final temImputado = mercado.itens.any((i) => i.imputado);
+    final temSemReferencia = mercado.itens.any((i) => i.semReferencia);
+
+    return Cartao(
+      filho: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('A conta', style: estilos.titleMedium),
+          const SizedBox(height: 10),
+          for (final item in mercado.itens)
+            _LinhaDaCesta(item: item, nome: lista.descricaoDe(item.gtin)),
+          const Divider(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Total',
+                  style: estilos.titleMedium,
+                ),
+              ),
+              Text(
+                Formatos.moeda(mercado.custoCestaEstimado),
+                style: TemaMercador.numero(tamanho: 16),
+              ),
+            ],
+          ),
+          if (temImputado || temSemReferencia) ...[
+            const SizedBox(height: 10),
+            Text(
+              [
+                if (temImputado)
+                  'O que este mercado não vende entra pelo preço mediano da '
+                      'região, para o total poder ser comparado com o dos '
+                      'outros.',
+                if (temSemReferencia)
+                  'O que não tem preço em lugar nenhum fica fora da conta e '
+                      'fora da completude.',
+              ].join(' '),
+              style: estilos.bodySmall,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _LinhaDaCesta extends StatelessWidget {
+  const _LinhaDaCesta({required this.item, required this.nome});
+
+  final ItemDaCesta item;
+  final String? nome;
+
+  /// A segunda linha. Mostra a multiplicacao quando a quantidade e maior que
+  /// um — e o que deixa a conta conferivel no olho, ja que o servidor garante
+  /// que preco x quantidade fecha com o subtotal exatamente.
+  String? get _detalhe {
+    if (item.semReferencia) return 'sem preço na base — fora da conta';
+
+    final preco = Formatos.moeda(item.precoUnitario ?? 0);
+    final multiplicacao =
+        item.quantidade > 1 ? '${item.quantidade} × $preco' : null;
+
+    if (item.imputado) {
+      return multiplicacao == null
+          ? 'estimado — não vendido aqui'
+          : '$multiplicacao estimado — não vendido aqui';
+    }
+    return multiplicacao;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final estilos = Theme.of(context).textTheme;
+    final detalhe = _detalhe;
+    final realcado = item.imputado || item.semReferencia;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // A API devolve so o GTIN; o nome vem da lista do usuario.
+                Text(nome ?? 'GTIN ${item.gtin}', style: estilos.bodyMedium),
+                if (detalhe != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    detalhe,
+                    style: estilos.bodySmall?.copyWith(
+                      color: item.imputado ? Cores.terracota : null,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            item.subtotal == null ? '—' : Formatos.moeda(item.subtotal!),
+            style: TemaMercador.numero(
+              tamanho: 14,
+              peso: realcado ? FontWeight.w600 : FontWeight.w700,
+              cor: item.semReferencia ? Cores.tintaSuave : Cores.tinta,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -86,9 +232,8 @@ class _Total extends StatelessWidget {
             style: const TextStyle(
               color: Colors.white,
               fontSize: 11,
-              fontWeight: FontWeight.w700,
               letterSpacing: 1.3,
-            ),
+            ).comPeso(FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(

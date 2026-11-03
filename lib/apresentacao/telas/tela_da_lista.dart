@@ -5,6 +5,7 @@ import '../../app/rotas.dart';
 import '../../dominio/entidades/lista_de_compras.dart';
 import '../estado/controlador_da_lista.dart';
 import '../tema/cores.dart';
+import '../tema/tema_mercador.dart';
 import '../widgets/botoes.dart';
 import '../widgets/seletor_de_quantidade.dart';
 
@@ -46,11 +47,9 @@ class _Conteudo extends StatelessWidget {
             children: [
               Text(
                 'MERCADOR',
-                style: estilos.labelSmall?.copyWith(
-                  color: Cores.verde,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.6,
-                ),
+                style: estilos.labelSmall
+                    ?.copyWith(color: Cores.verde, letterSpacing: 1.6)
+                    .comPeso(FontWeight.w700),
               ),
               const SizedBox(height: 4),
               Text('Minha lista', style: estilos.displaySmall),

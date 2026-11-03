@@ -10,6 +10,7 @@ import '../estado/controlador_de_prioridades.dart';
 import '../estado/estado_de_carga.dart';
 import '../formato/formatos.dart';
 import '../tema/cores.dart';
+import '../tema/tema_mercador.dart';
 import '../widgets/avisos.dart';
 import '../widgets/botoes.dart';
 
@@ -190,9 +191,10 @@ class _Pergunta extends StatelessWidget {
         children: [
           Text(
             '$numero. $texto',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.comPeso(FontWeight.w600),
           ),
           const SizedBox(height: 10),
           child,
@@ -307,13 +309,12 @@ class _Linha extends StatelessWidget {
                   rotulo,
                   style: TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
                     color: selecionada
                         ? Colors.white
                         : desabilitada
                             ? Cores.tintaSuave
                             : Cores.tinta,
-                  ),
+                  ).comPeso(FontWeight.w600),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -444,9 +445,8 @@ class _Pilula extends StatelessWidget {
           texto,
           style: const TextStyle(
             fontSize: 11.5,
-            fontWeight: FontWeight.w600,
             color: Cores.tintaMedia,
-          ),
+          ).comPeso(FontWeight.w600),
         ),
       );
 }
