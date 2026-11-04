@@ -2,24 +2,76 @@ import '../../dominio/entidades/comparacoes_bwm.dart';
 import '../../dominio/entidades/pesos_elicitados.dart';
 import '../../dominio/entidades/recomendacao.dart' show Criterio, Pesos;
 
-/// Tradução entre as comparações do domínio e o corpo de /api/pesos/bwm.
-abstract final class ComparacoesBwmDto {
-  /// O nome na rede é o do enum do servidor, em caixa alta. Fica explícito
-  /// numa tabela em vez de sair de `name.toUpperCase()`: assim renomear o
-  /// valor em Dart não quebra o contrato em silêncio.
+/// Nome de cada critério na rede — e, desde a persistência das prioridades,
+/// também no armazenamento do aparelho.
+///
+/// O nome é o do enum do servidor, em caixa alta, numa tabela explícita em vez
+/// de sair de `name.toUpperCase()`: assim renomear o valor em Dart não quebra o
+/// contrato em silêncio.
+///
+/// A MESMA tabela serve aos dois usos de propósito. Duas tabelas para a mesma
+/// coisa divergiriam na primeira renomeação, e a consequência de compartilhar
+/// está contida: se o nome na rede mudar, o que está gravado no aparelho deixa
+/// de ser legível e o app volta às prioridades padrão — perda recuperável, ao
+/// contrário de ler um critério como se fosse outro. Se isso acontecer, a
+/// versão da chave em `DepositoDePrioridadesEmPreferencias` deve subir.
+abstract final class CriterioDto {
   static const Map<Criterio, String> _nomes = {
     Criterio.preco: 'PRECO',
     Criterio.distancia: 'DISTANCIA',
     Criterio.completude: 'COMPLETUDE',
   };
 
+  static String paraNome(Criterio criterio) => _nomes[criterio]!;
+
+  static Criterio doNome(Object? nome) {
+    for (final entrada in _nomes.entries) {
+      if (entrada.value == nome) return entrada.key;
+    }
+    throw FormatException('critério desconhecido: $nome');
+  }
+}
+
+/// Tradução entre as comparações do domínio e o corpo de /api/pesos/bwm, e
+/// também o formato em que as respostas ficam gravadas no aparelho.
+abstract final class ComparacoesBwmDto {
   static Map<String, Object?> paraJson(ComparacoesBwm c) => {
-        'melhor': _nomes[c.melhor],
-        'pior': _nomes[c.pior],
+        'melhor': CriterioDto.paraNome(c.melhor),
+        'pior': CriterioDto.paraNome(c.pior),
         'melhorSobreMedio': c.melhorSobreMedio,
         'melhorSobrePior': c.melhorSobrePior,
         'medioSobrePior': c.medioSobrePior,
       };
+
+  /// Usado só na leitura do que está gravado: o servidor nunca manda
+  /// comparações para o app.
+  ///
+  /// Quem valida escala e "melhor diferente de pior" é o construtor de
+  /// `ComparacoesBwm`, e ele lança `ArgumentError`. Aqui isso virou
+  /// `FormatException`, que é o que a camada de dados trata como registro
+  /// ilegível — assim um registro adulterado à mão não chega à apresentação
+  /// como erro de programação.
+  static ComparacoesBwm doJson(Map<String, Object?> json) {
+    int escala(String chave) {
+      final valor = json[chave];
+      if (valor is! int) {
+        throw FormatException('$chave ausente ou não inteiro');
+      }
+      return valor;
+    }
+
+    try {
+      return ComparacoesBwm(
+        melhor: CriterioDto.doNome(json['melhor']),
+        pior: CriterioDto.doNome(json['pior']),
+        melhorSobreMedio: escala('melhorSobreMedio'),
+        melhorSobrePior: escala('melhorSobrePior'),
+        medioSobrePior: escala('medioSobrePior'),
+      );
+    } on ArgumentError catch (erro) {
+      throw FormatException('comparações inválidas: ${erro.message}');
+    }
+  }
 }
 
 abstract final class PesosElicitadosDto {

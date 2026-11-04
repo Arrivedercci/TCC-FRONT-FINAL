@@ -2,6 +2,7 @@ import '../dados/api/cliente_http_de_rede.dart';
 import '../dados/api/configuracao_da_api.dart';
 import '../dados/localizacao/servico_de_localizacao_geolocator.dart';
 import '../dados/persistencia/deposito_da_lista_em_preferencias.dart';
+import '../dados/persistencia/deposito_de_prioridades_em_preferencias.dart';
 import '../dados/repositorios/repositorio_de_origens_http.dart';
 import '../dados/repositorios/repositorio_de_pesos_http.dart';
 import '../dados/repositorios/repositorio_de_produtos_http.dart';
@@ -12,6 +13,7 @@ import '../dominio/casos_de_uso/listar_origens.dart';
 import '../dominio/casos_de_uso/obter_localizacao.dart';
 import '../dominio/casos_de_uso/recomendar_mercados.dart';
 import '../dominio/repositorios/deposito_da_lista.dart';
+import '../dominio/repositorios/deposito_de_prioridades.dart';
 import '../dominio/repositorios/repositorio_de_origens.dart';
 import '../dominio/repositorios/repositorio_de_pesos.dart';
 import '../dominio/repositorios/repositorio_de_produtos.dart';
@@ -35,6 +37,7 @@ class Dependencias {
     required this.listarOrigens,
     required this.elicitarPesos,
     required this.depositoDaLista,
+    required this.depositoDePrioridades,
     required void Function() aoEncerrar,
   }) : _aoEncerrar = aoEncerrar;
 
@@ -49,7 +52,8 @@ class Dependencias {
       localizacao: const ServicoDeLocalizacaoGeolocator(),
       origens: RepositorioDeOrigensHttp(http),
       pesos: RepositorioDePesosHttp(http),
-      deposito: const DepositoDaListaEmPreferencias(),
+      depositoDaLista: const DepositoDaListaEmPreferencias(),
+      depositoDePrioridades: const DepositoDePrioridadesEmPreferencias(),
       aoEncerrar: http.fechar,
     );
   }
@@ -62,7 +66,8 @@ class Dependencias {
     required ServicoDeLocalizacao localizacao,
     required RepositorioDeOrigens origens,
     required RepositorioDePesos pesos,
-    required DepositoDaLista deposito,
+    required DepositoDaLista depositoDaLista,
+    required DepositoDePrioridades depositoDePrioridades,
     void Function()? aoEncerrar,
   }) {
     return Dependencias._(
@@ -71,7 +76,8 @@ class Dependencias {
       obterLocalizacao: ObterLocalizacao(localizacao),
       listarOrigens: ListarOrigens(origens),
       elicitarPesos: ElicitarPesos(pesos),
-      depositoDaLista: deposito,
+      depositoDaLista: depositoDaLista,
+      depositoDePrioridades: depositoDePrioridades,
       aoEncerrar: aoEncerrar ?? _nadaAFechar,
     );
   }
@@ -88,10 +94,14 @@ class Dependencias {
   final ListarOrigens listarOrigens;
   final ElicitarPesos elicitarPesos;
 
-  /// Unica dependencia que a apresentacao recebe como repositorio e nao como
-  /// caso de uso. Nao ha regra de negocio a aplicar entre a tela e o disco:
-  /// um caso de uso aqui seria so uma camada que repassa.
+  /// Os dois depositos sao as unicas dependencias que a apresentacao recebe
+  /// como repositorio e nao como caso de uso. Nao ha regra de negocio a aplicar
+  /// entre a tela e o disco: um caso de uso aqui seria so uma camada que
+  /// repassa. A validacao do que foi gravado e da camada de dados, nao do
+  /// dominio — ela existe porque o armazenamento local nao da garantia, e nao
+  /// porque alguma regra do negocio precisa ser aplicada.
   final DepositoDaLista depositoDaLista;
+  final DepositoDePrioridades depositoDePrioridades;
 
   void encerrar() => _aoEncerrar();
 }

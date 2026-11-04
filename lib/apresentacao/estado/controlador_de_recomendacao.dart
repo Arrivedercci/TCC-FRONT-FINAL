@@ -7,7 +7,6 @@ import '../../dominio/casos_de_uso/recomendar_mercados.dart';
 import '../../dominio/entidades/lista_de_compras.dart';
 import '../../dominio/entidades/localizacao.dart';
 import '../../dominio/entidades/origem_sugerida.dart';
-import '../../dominio/entidades/pesos_elicitados.dart';
 import '../../dominio/entidades/pedido_de_recomendacao.dart';
 import '../../dominio/entidades/recomendacao.dart';
 import 'estado_de_carga.dart';
@@ -18,9 +17,11 @@ class ControladorDeRecomendacao extends ChangeNotifier {
     required RecomendarMercados recomendarMercados,
     required ObterLocalizacao obterLocalizacao,
     required ListarOrigens listarOrigens,
+    required Pesos? Function() pesosEmUso,
   })  : _recomendarMercados = recomendarMercados,
         _obterLocalizacao = obterLocalizacao,
-        _listarOrigens = listarOrigens;
+        _listarOrigens = listarOrigens,
+        _pesosEmUso = pesosEmUso;
 
   /// Raios oferecidos na tela. Tres e o padrao porque e ate onde a coleta
   /// manual chegou: oferecer dez daria uma resposta pobre com cara de
@@ -45,6 +46,16 @@ class ControladorDeRecomendacao extends ChangeNotifier {
   final ObterLocalizacao _obterLocalizacao;
   final ListarOrigens _listarOrigens;
 
+  /// De onde sai o vetor de pesos do pedido, perguntado na hora de consultar.
+  ///
+  /// Este controlador NAO e dono das prioridades: quem e
+  /// `ControladorDePrioridadesEmUso`, que sabe tambem o que esta gravado no
+  /// aparelho. Receber uma funcao em vez de uma copia do vetor evita dois donos
+  /// do mesmo dado — e receber no construtor, em vez de aceitar os pesos como
+  /// parametro de `consultar`, faz com que nenhum dos tres lugares que
+  /// consultam possa esquecer de passa-los e cair no padrao em silencio.
+  final Pesos? Function() _pesosEmUso;
+
   /// A localizacao vive aqui e em nenhum outro lugar (ADR-008). Campo
   /// privado, sem getter que a exponha, sem escrita em disco, apagado em
   /// `dispose`. O que a tela pode saber e se existe uma origem, nao qual e.
@@ -60,15 +71,6 @@ class ControladorDeRecomendacao extends ChangeNotifier {
 
   EstadoDeCarga<List<OrigemSugerida>> _origens = const Ocioso();
 
-  /// O vetor do proprio usuario, quando ele respondeu o BWM. Nulo faz o
-  /// servidor usar os pesos dele (a elicitacao de referencia).
-  ///
-  /// Nao e persistido: as respostas que o geraram nao sao guardadas em lugar
-  /// nenhum enquanto consentimento e parecer de CEP nao estiverem resolvidos, e
-  /// guardar o resultado sem as respostas seria guardar o dado sem a
-  /// procedencia dele.
-  PesosElicitados? _pesosElicitados;
-
   double _raioKm = raioPadrao;
   bool _localizando = false;
   EstadoDeCarga<Recomendacao> _estado = const Ocioso();
@@ -79,10 +81,6 @@ class ControladorDeRecomendacao extends ChangeNotifier {
   String? get bairroDaOrigem => _bairroDaOrigem;
 
   EstadoDeCarga<List<OrigemSugerida>> get origens => _origens;
-
-  PesosElicitados? get pesosElicitados => _pesosElicitados;
-
-  bool get temPesosProprios => _pesosElicitados != null;
 
   double get raioKm => _raioKm;
 
@@ -171,7 +169,7 @@ class ControladorDeRecomendacao extends ChangeNotifier {
         lista: lista,
         origem: origem,
         raioKm: _raioKm,
-        pesos: _pesosElicitados?.pesos,
+        pesos: _pesosEmUso(),
       ),
     );
 
@@ -179,21 +177,6 @@ class ControladorDeRecomendacao extends ChangeNotifier {
       Sucesso(:final valor) => Pronto(valor),
       Falha(:final erro) => ComErro(erro),
     };
-    notifyListeners();
-  }
-
-  /// Adota o vetor que o usuario acabou de elicitar. Nao reconsulta: quem
-  /// chama decide quando refazer a consulta, porque a tela de prioridades pode
-  /// ser aberta de lugares onde nao existe lista montada.
-  void adotarPesos(PesosElicitados elicitados) {
-    _pesosElicitados = elicitados;
-    notifyListeners();
-  }
-
-  /// Volta aos pesos do servidor.
-  void esquecerPesosProprios() {
-    if (_pesosElicitados == null) return;
-    _pesosElicitados = null;
     notifyListeners();
   }
 
@@ -210,7 +193,6 @@ class ControladorDeRecomendacao extends ChangeNotifier {
   void dispose() {
     _origem = null;
     _bairroDaOrigem = null;
-    _pesosElicitados = null;
     super.dispose();
   }
 }

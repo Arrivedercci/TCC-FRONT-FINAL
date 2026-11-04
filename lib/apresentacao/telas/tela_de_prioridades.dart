@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app/escopo_do_app.dart';
+import '../../core/resultado.dart';
 import '../../dominio/entidades/comparacoes_bwm.dart';
 import '../../dominio/entidades/pesos_elicitados.dart';
+import '../../dominio/entidades/prioridades.dart';
 import '../../dominio/entidades/recomendacao.dart' show Criterio;
 import '../estado/controlador_de_prioridades.dart';
 import '../estado/estado_de_carga.dart';
@@ -38,8 +40,13 @@ class _TelaDePrioridadesState extends State<TelaDePrioridades> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final escopo = EscopoDoApp.de(context);
     _prioridades ??= ControladorDePrioridades(
-      elicitarPesos: EscopoDoApp.de(context).dependencias.elicitarPesos,
+      elicitarPesos: escopo.dependencias.elicitarPesos,
+      // Reabre com o que foi respondido da ultima vez, se houver. Quem sabe
+      // disso e o controlador das prioridades em uso, que leu do aparelho na
+      // abertura do app.
+      respostasAnteriores: escopo.prioridades.respostasAnteriores,
     );
   }
 
@@ -83,6 +90,8 @@ class _Formulario extends StatelessWidget {
   Widget build(BuildContext context) {
     final estilos = Theme.of(context).textTheme;
     final medio = prioridades.medio;
+    final emUso = EscopoDoApp.de(context).prioridades.emUso;
+    final anteriores = emUso is PrioridadesPersonalizadas ? emUso : null;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -92,6 +101,15 @@ class _Formulario extends StatelessWidget {
           'Responda abaixo para o ranking usar as suas prioridades.',
           style: estilos.bodySmall,
         ),
+        if (anteriores != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Você respondeu isto em '
+            '${Formatos.data(anteriores.elicitadasEm)}. O formulário abriu '
+            'com as suas respostas: ajuste o que quiser e calcule de novo.',
+            style: estilos.bodySmall?.copyWith(color: Cores.verdeEscuro),
+          ),
+        ],
         const SizedBox(height: 20),
 
         _Pergunta(
@@ -161,14 +179,63 @@ class _Formulario extends StatelessWidget {
         ],
 
         const SizedBox(height: 18),
+        // ESTE AVISO MUDOU DE CONTEUDO. Antes ele dizia que as respostas nao
+        // eram guardadas, e a razao era a pendencia de comite de etica do
+        // painel de respondentes. O painel foi descartado: o BWM no app virou
+        // recurso de personalizacao, nao instrumento de coleta, e aí guardar
+        // no proprio aparelho o que a pessoa respondeu sobre si mesma nao e
+        // coleta de dados para pesquisa. O que o aviso promete agora e o
+        // limite que de fato existe — o aparelho.
         const Aviso(
           icone: Icons.lock_outline,
-          texto: 'Suas respostas não são guardadas. Elas servem para calcular '
-              'os pesos desta consulta e são descartadas junto com ela.',
+          texto: 'Suas prioridades ficam salvas só neste aparelho: não há '
+              'conta e nada é sincronizado. As respostas vão ao servidor para '
+              'o cálculo dos pesos e não ficam guardadas lá. Você pode apagar '
+              'as suas prioridades quando quiser.',
         ),
+        if (anteriores != null) ...[
+          const SizedBox(height: 12),
+          const _VoltarAoPadrao(),
+        ],
       ],
     );
   }
+}
+
+/// Apaga as prioridades do aparelho e volta ao vetor do servidor.
+///
+/// Existe aqui, e nao so no ranking, porque a tela de prioridades passou a ser
+/// alcancavel da tela inicial, onde nao ha ranking nenhum: quem entrou por ali
+/// precisa poder desfazer sem antes montar uma lista.
+class _VoltarAoPadrao extends StatefulWidget {
+  const _VoltarAoPadrao();
+
+  @override
+  State<_VoltarAoPadrao> createState() => _VoltarAoPadraoState();
+}
+
+class _VoltarAoPadraoState extends State<_VoltarAoPadrao> {
+  Future<void> _limpar() async {
+    final escopo = EscopoDoApp.de(context);
+    final resultado = await escopo.prioridades.voltarAoPadrao();
+    if (!mounted) return;
+
+    // Falhou em apagar: nada muda, nem na tela nem no aparelho. Fechar a tela
+    // mostrando "padrao" com o registro ainda gravado faria as prioridades
+    // antigas voltarem na proxima abertura.
+    if (resultado case Falha(:final erro)) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(erro.mensagem)));
+      return;
+    }
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => BotaoSecundario(
+        rotulo: 'Voltar às prioridades padrão',
+        aoTocar: () => unawaited(_limpar()),
+      );
 }
 
 class _Pergunta extends StatelessWidget {
@@ -364,15 +431,54 @@ class _Acao extends StatelessWidget {
   }
 }
 
-class _Resultado extends StatelessWidget {
+class _Resultado extends StatefulWidget {
   const _Resultado({required this.elicitados, required this.prioridades});
 
   final PesosElicitados elicitados;
   final ControladorDePrioridades prioridades;
 
   @override
+  State<_Resultado> createState() => _ResultadoState();
+}
+
+class _ResultadoState extends State<_Resultado> {
+  bool _salvando = false;
+
+  /// Adota o vetor e grava as respostas que o produziram.
+  ///
+  /// O par (respostas, vetor) e gravado junto, nunca o vetor sozinho: e o que
+  /// mantem a procedencia do que o app envia ao servidor. Se por algum motivo
+  /// as respostas calculadas nao estiverem ali, nao se grava nada — e falha
+  /// calada em vez de meia gravacao, e nao deve ocorrer, porque o estado
+  /// `Pronto` so existe depois de um calculo bem-sucedido.
+  Future<void> _usar() async {
+    final respostas = widget.prioridades.respostasCalculadas;
+    if (respostas == null) return;
+
+    setState(() => _salvando = true);
+
+    final escopo = EscopoDoApp.de(context);
+    final resultado = await escopo.prioridades.adotar(
+      respostas: respostas,
+      elicitados: widget.elicitados,
+    );
+    if (!mounted) return;
+
+    // As prioridades valem para esta sessao de qualquer forma: exigir gravacao
+    // bem-sucedida tiraria o recurso de quem navega em aba anonima, onde o
+    // armazenamento e recusado por projeto. O que nao pode e o app dizer que
+    // salvou — e por isso o aviso, e por isso `guardadas` fica falso.
+    if (resultado case Falha(:final erro)) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(erro.mensagem)));
+    }
+    Navigator.of(context).pop();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final estilos = Theme.of(context).textTheme;
+    final elicitados = widget.elicitados;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -417,11 +523,8 @@ class _Resultado extends StatelessWidget {
 
         const SizedBox(height: 14),
         BotaoPrimario(
-          rotulo: 'Usar estes pesos',
-          aoTocar: () {
-            EscopoDoApp.de(context).recomendacao.adotarPesos(elicitados);
-            Navigator.of(context).pop();
-          },
+          rotulo: 'Usar e salvar neste aparelho',
+          aoTocar: _salvando ? null : () => unawaited(_usar()),
         ),
       ],
     );

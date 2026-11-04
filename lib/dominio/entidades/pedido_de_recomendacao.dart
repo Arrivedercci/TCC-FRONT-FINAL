@@ -9,11 +9,15 @@ import 'recomendacao.dart' show Pesos;
 /// metodologica do servidor" e deixar o cliente escolher "esvaziaria o criterio
 /// que o trabalho defende". Isso valia enquanto havia um unico vetor de pesos.
 ///
-/// A metodologia passou a ter tres camadas: o vetor do autor (elicitado por
-/// BWM, em ElicitacaoDeReferencia), um painel formado pelo uso do app, e um
-/// questionario aplicado a parte. Na segunda camada cada respondente tem o
-/// proprio vetor, e o ranking dele e calculado com esse vetor — logo o cliente
-/// precisa poder enviar pesos.
+/// O desenho de 15/10 previa tres camadas de metodologia, e a segunda era um
+/// painel formado pelo uso do app. ESSE PAINEL FOI DESCARTADO em 03/11: o
+/// padrao do sistema e a elicitacao de referencia do autor (um respondente,
+/// em ElicitacaoDeReferencia) e o BWM no app e personalizacao, nao coleta.
+///
+/// O cliente continua precisando enviar pesos, pela razao que sobrou: cada
+/// usuario que elicita tem o proprio vetor, e o ranking dele e calculado com
+/// esse vetor. Desde 03/11 o vetor tambem sobrevive entre sessoes, guardado no
+/// aparelho (DepositoDePrioridades).
 ///
 /// O que mantem o criterio nao e mais a impossibilidade de enviar: e a
 /// procedencia. Nulo usa os pesos do servidor; quando preenchido, o app so

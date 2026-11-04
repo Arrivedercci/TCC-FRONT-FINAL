@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../app/escopo_do_app.dart';
 import '../../app/rotas.dart';
 import '../../dominio/entidades/lista_de_compras.dart';
+import '../../dominio/entidades/prioridades.dart';
 import '../estado/controlador_da_lista.dart';
+import '../estado/estado_de_carga.dart';
 import '../tema/cores.dart';
 import '../tema/tema_mercador.dart';
 import '../widgets/botoes.dart';
@@ -62,8 +64,12 @@ class _Conteudo extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: _CampoDeAtalho(aoTocar: () => Rotas.abrirBusca(context)),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(14, 0, 14, 10),
+          child: _FaixaDePrioridades(),
         ),
         Expanded(
           child: lista.estaVazia
@@ -132,6 +138,102 @@ class _CampoDeAtalho extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Que prioridades o ranking vai usar, e o caminho para mexer nelas.
+///
+/// Deliberadamente discreta: a acao principal desta tela e montar a lista e ver
+/// o ranking, e a entrada e para quem ja conhece o app. Quem esta comecando
+/// continua recebendo a oferta de elicitacao DEPOIS do primeiro ranking, que e
+/// o unico momento em que a pessoa ja viu o que pesos fazem.
+///
+/// Ainda assim a linha de estado fica sempre visivel, mesmo com a lista vazia:
+/// de quem sao os pesos e o que explica o ranking, e descobrir isso so depois
+/// de consultar seria descobrir tarde.
+class _FaixaDePrioridades extends StatelessWidget {
+  const _FaixaDePrioridades();
+
+  @override
+  Widget build(BuildContext context) {
+    final prioridades = EscopoDoApp.de(context).prioridades;
+
+    return ListenableBuilder(
+      listenable: prioridades,
+      builder: (context, _) {
+        // Enquanto a leitura do aparelho nao voltou nao ha o que dizer. Entre
+        // "padrao" e "suas", mostrar um e trocar pelo outro num piscar e pior
+        // do que o espaco reservado por alguns milissegundos — e reservar a
+        // altura evita a tela pular quando o texto chega.
+        if (prioridades.estado is Carregando<Prioridades>) {
+          return const SizedBox(height: 44);
+        }
+
+        final estilos = Theme.of(context).textTheme;
+        final proprias = prioridades.personalizadas;
+
+        return Semantics(
+          button: true,
+          child: InkWell(
+            onTap: () => Rotas.abrirPrioridades(context),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.tune,
+                    size: 16,
+                    color: proprias ? Cores.verde : Cores.tintaSuave,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          proprias
+                              ? 'Usando suas prioridades'
+                              : 'Usando as prioridades padrão',
+                          style: estilos.bodySmall
+                              ?.copyWith(color: Cores.tintaMedia, fontSize: 13)
+                              .comPeso(FontWeight.w600),
+                        ),
+                        Text(
+                          _detalhe(proprias, prioridades.guardadas),
+                          style: estilos.bodySmall?.copyWith(
+                            color: Cores.tintaSuave,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: Cores.tintaSuave,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// O padrao nao mostra numeros de propósito: o vetor da elicitacao de
+  /// referencia so chega ao app junto com uma recomendacao, e nao existe
+  /// endpoint que o devolva antes. Inventar os numeros aqui seria manter uma
+  /// copia livre para divergir da do servidor.
+  static String _detalhe(bool proprias, bool guardadas) {
+    if (!proprias) return 'elicitadas com o autor do trabalho';
+    return guardadas
+        ? 'salvas só neste aparelho'
+        : 'válidas só nesta sessão: o aparelho recusou salvar';
   }
 }
 

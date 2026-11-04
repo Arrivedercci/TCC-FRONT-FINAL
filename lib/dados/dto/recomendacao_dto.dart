@@ -4,9 +4,17 @@ import '../../dominio/entidades/recomendacao.dart';
 abstract final class PedidoDto {
   /// Monta o corpo de POST /api/recomendacoes.
   ///
-  /// O campo `pesos` e omitido de proposito: ausente, o servidor usa os pesos
-  /// configurados. Mandar pesos do cliente transformaria a escolha
-  /// metodologica num ajuste de interface.
+  /// ESTE COMENTARIO ESTAVA ERRADO desde 15/10. Ele dizia que o campo `pesos`
+  /// era "omitido de proposito" e que mandar pesos do cliente "transformaria a
+  /// escolha metodologica num ajuste de interface" — e tres linhas abaixo o
+  /// codigo manda pesos. A frase valia enquanto havia um unico vetor; desde a
+  /// tela de prioridades, o que mantem o criterio nao e a omissao, e a
+  /// PROCEDENCIA: o vetor enviado saiu sempre de /api/pesos/bwm, a partir de
+  /// respostas declaradas, e a resposta devolve os pesos que o servidor de
+  /// fato usou.
+  ///
+  /// O campo continua sendo omitido QUANDO NULO, e ai o servidor usa os pesos
+  /// dele (a elicitacao de referencia do autor).
   static Map<String, Object?> paraJson(PedidoDeRecomendacao pedido) => {
         'itens': [
           for (final item in pedido.lista.itens)

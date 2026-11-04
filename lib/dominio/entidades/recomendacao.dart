@@ -13,10 +13,14 @@ enum Criterio {
 /// tambem os que o app pode ENVIAR no pedido.
 ///
 /// O comentario anterior aqui dizia que o app nao escolhe pesos, so recebe e
-/// mostra. Isso valia enquanto havia um unico vetor; com a camada 2 da
-/// metodologia cada respondente tem o proprio. O que o app continua nao fazendo
-/// e inventar pesos: os que ele envia vem sempre de /api/pesos/bwm, e a
-/// resposta devolve os que o servidor de fato usou.
+/// mostra. Isso valia enquanto havia um unico vetor; desde a tela de
+/// prioridades cada usuario que elicita tem o proprio. (A versao de 15/10
+/// atribuia isso a "camada 2 da metodologia" — um painel de respondentes,
+/// descartado em 03/11. O que o app faz nao mudou; a justificativa era outra.)
+///
+/// O que o app continua nao fazendo e inventar pesos: os que ele envia vem
+/// sempre de /api/pesos/bwm, e a resposta devolve os que o servidor de fato
+/// usou.
 class Pesos {
   const Pesos({
     required this.preco,

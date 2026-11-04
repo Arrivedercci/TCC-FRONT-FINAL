@@ -2,16 +2,18 @@ import '../entidades/lista_de_compras.dart';
 
 /// Onde a lista de compras sobrevive entre sessoes.
 ///
-/// So a LISTA. Nao existe metodo para guardar origem nem pesos, e isso e
-/// deliberado, como em `ServicoDeLocalizacao`:
+/// So a LISTA. Nao existe metodo para guardar origem, e isso e deliberado,
+/// como em `ServicoDeLocalizacao`: a coordenada do usuario nao e persistida
+/// (ADR-008). A regra esta na forma do contrato, nao so num comentario.
 ///
-/// - a coordenada do usuario nao e persistida (ADR-008);
-/// - o vetor de pesos elicitado tambem nao, por outra razao: as RESPOSTAS do
-///   BWM nao sao guardadas enquanto consentimento e parecer de CEP nao
-///   estiverem resolvidos, e gravar o resultado sem as respostas seria gravar
-///   o dado sem a procedencia dele.
-///
-/// A regra esta na forma do contrato, nao so num comentario.
+/// ATE 03/11 este comentario dizia que o vetor de pesos elicitado tambem
+/// ficava fora, porque "as RESPOSTAS do BWM nao sao guardadas enquanto
+/// consentimento e parecer de CEP nao estiverem resolvidos". O painel de
+/// respondentes foi descartado, o BWM no app virou personalizacao e nao
+/// coleta, e as prioridades passaram a ter o proprio contrato:
+/// `DepositoDePrioridades`. Este aqui continua guardando so a lista — nao por
+/// proibicao, mas porque lista e prioridades mudam por motivos diferentes e em
+/// momentos diferentes.
 ///
 /// Nenhum dos dois metodos falha. Persistencia aqui e conveniencia: perder a
 /// lista e ruim, mas impedir alguem de montar uma lista porque o navegador

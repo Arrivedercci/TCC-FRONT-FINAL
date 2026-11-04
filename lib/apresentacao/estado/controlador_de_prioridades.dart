@@ -10,8 +10,12 @@ import 'estado_de_carga.dart';
 /// Estado da elicitacao BWM. Vive com a tela de prioridades e morre com ela,
 /// como o controlador de busca — nao e estado de app.
 class ControladorDePrioridades extends ChangeNotifier {
-  ControladorDePrioridades({required ElicitarPesos elicitarPesos})
-      : _elicitarPesos = elicitarPesos;
+  ControladorDePrioridades({
+    required ElicitarPesos elicitarPesos,
+    ComparacoesBwm? respostasAnteriores,
+  }) : _elicitarPesos = elicitarPesos {
+    if (respostasAnteriores != null) _repor(respostasAnteriores);
+  }
 
   final ElicitarPesos _elicitarPesos;
 
@@ -21,6 +25,14 @@ class ControladorDePrioridades extends ChangeNotifier {
   int? _melhorSobrePior;
   int? _medioSobrePior;
   EstadoDeCarga<PesosElicitados> _estado = const Ocioso();
+
+  /// As respostas que o servidor de fato respondeu, quando respondeu.
+  ///
+  /// E este PAR (respostas, vetor) que a tela persiste. Guardar o vetor sem as
+  /// respostas seria guardar o dado sem a procedencia dele; guardar respostas
+  /// que nao foram as calculadas seria pior ainda, e e por isso que o campo e
+  /// preenchido aqui dentro, no sucesso, e nao lido do formulario depois.
+  ComparacoesBwm? _respostasCalculadas;
 
   Criterio? get melhor => _melhor;
 
@@ -42,6 +54,8 @@ class ControladorDePrioridades extends ChangeNotifier {
   int? get medioSobrePior => _medioSobrePior;
 
   EstadoDeCarga<PesosElicitados> get estado => _estado;
+
+  ComparacoesBwm? get respostasCalculadas => _respostasCalculadas;
 
   /// As tres perguntas de escala so fazem sentido depois de saber qual criterio
   /// e o melhor e qual e o pior — elas comparam pares nomeados.
@@ -97,7 +111,23 @@ class ControladorDePrioridades extends ChangeNotifier {
       Sucesso(:final valor) => Pronto(valor),
       Falha(:final erro) => ComErro(erro),
     };
+    _respostasCalculadas =
+        resultado is Sucesso<PesosElicitados> ? comparacoes : null;
     notifyListeners();
+  }
+
+  /// Repoe as respostas de uma elicitacao anterior, guardada no aparelho.
+  ///
+  /// Nao recalcula de propria iniciativa: o formulario abre preenchido e o
+  /// botao de calcular ja habilitado. Mostrar o resultado antigo de cara
+  /// pouparia um toque, mas diria "estes sao os seus pesos" sobre numeros que
+  /// nao foram pedidos agora, e esconderia que ha algo a confirmar.
+  void _repor(ComparacoesBwm respostas) {
+    _melhor = respostas.melhor;
+    _pior = respostas.pior;
+    _melhorSobreMedio = respostas.melhorSobreMedio;
+    _melhorSobrePior = respostas.melhorSobrePior;
+    _medioSobrePior = respostas.medioSobrePior;
   }
 
   ComparacoesBwm? _montar() {
@@ -126,5 +156,6 @@ class ControladorDePrioridades extends ChangeNotifier {
     _melhorSobrePior = null;
     _medioSobrePior = null;
     _estado = const Ocioso();
+    _respostasCalculadas = null;
   }
 }

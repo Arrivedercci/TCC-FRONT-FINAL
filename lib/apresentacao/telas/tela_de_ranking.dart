@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/escopo_do_app.dart';
 import '../../app/rotas.dart';
+import '../../core/resultado.dart';
 import '../../dominio/entidades/lista_de_compras.dart';
 import '../../dominio/entidades/recomendacao.dart';
 import '../estado/controlador_de_recomendacao.dart';
@@ -211,16 +212,17 @@ class _AjustarPrioridades extends StatefulWidget {
 class _AjustarPrioridadesState extends State<_AjustarPrioridades> {
   Future<void> _abrir() async {
     final escopo = EscopoDoApp.de(context);
-    final antes = escopo.recomendacao.pesosElicitados;
+    final antes = escopo.prioridades.emUso;
 
     await Rotas.abrirPrioridades(context);
     if (!mounted) return;
 
-    // Comparacao por identidade, nao por valor: PesosElicitados nao define
-    // `==`, entao `antes != depois` significa exatamente "houve uma nova
-    // elicitacao" — inclusive quando o vetor novo e numericamente igual ao
-    // anterior, caso em que reconsultar e inofensivo.
-    if (escopo.recomendacao.pesosElicitados != antes) {
+    // Comparacao por identidade, nao por valor: nem `Prioridades` nem `Pesos`
+    // definem `==`, entao identidade diferente significa exatamente "o que
+    // vale agora nao e o mesmo objeto de antes" — houve elicitacao nova ou
+    // volta ao padrao. Funciona nos dois sentidos porque `PrioridadesPadrao`
+    // e const: padrao que continua padrao e o MESMO objeto, e nao reconsulta.
+    if (!identical(escopo.prioridades.emUso, antes)) {
       await escopo.recomendacao.consultar(escopo.lista.lista);
     }
   }
@@ -228,37 +230,60 @@ class _AjustarPrioridadesState extends State<_AjustarPrioridades> {
   @override
   Widget build(BuildContext context) {
     final escopo = EscopoDoApp.de(context);
-    final proprios = escopo.recomendacao.temPesosProprios;
 
-    return Row(
-      children: [
-        TextButton.icon(
-          onPressed: () => unawaited(_abrir()),
-          icon: const Icon(Icons.tune, size: 17),
-          label: Text(proprios ? 'Revisar prioridades' : 'Ajustar ao meu caso'),
-          style: TextButton.styleFrom(
-            foregroundColor: Cores.tintaMedia,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            textStyle: const TextStyle(fontSize: 13)
-                .comPeso(FontWeight.w600),
-          ),
-        ),
-        if (proprios)
-          TextButton(
-            onPressed: () => unawaited(_voltarAoPadrao(escopo)),
-            style: TextButton.styleFrom(
-              foregroundColor: Cores.tintaSuave,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              textStyle: const TextStyle(fontSize: 13),
+    // Ouve o controlador das prioridades, e nao so o de recomendacao: depois de
+    // um `voltarAoPadrao` que falhou nao ha nova consulta, e sem este
+    // `ListenableBuilder` o rotulo ficaria dizendo o que nao e mais verdade.
+    return ListenableBuilder(
+      listenable: escopo.prioridades,
+      builder: (context, _) {
+        final proprias = escopo.prioridades.personalizadas;
+
+        return Row(
+          children: [
+            TextButton.icon(
+              onPressed: () => unawaited(_abrir()),
+              icon: const Icon(Icons.tune, size: 17),
+              label: Text(
+                proprias ? 'Revisar prioridades' : 'Ajustar ao meu caso',
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: Cores.tintaMedia,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStyle: const TextStyle(fontSize: 13)
+                    .comPeso(FontWeight.w600),
+              ),
             ),
-            child: const Text('Voltar ao padrão'),
-          ),
-      ],
+            if (proprias)
+              // Rotulo curto porque aqui ele divide a linha com o de revisar;
+              // na tela de prioridades, onde o botao e sozinho, ele e
+              // "Voltar as prioridades padrao" por extenso.
+              TextButton(
+                onPressed: () => unawaited(_voltarAoPadrao(escopo)),
+                style: TextButton.styleFrom(
+                  foregroundColor: Cores.tintaSuave,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: const TextStyle(fontSize: 13),
+                ),
+                child: const Text('Voltar ao padrão'),
+              ),
+          ],
+        );
+      },
     );
   }
 
   Future<void> _voltarAoPadrao(EscopoDoApp escopo) async {
-    escopo.recomendacao.esquecerPesosProprios();
+    final resultado = await escopo.prioridades.voltarAoPadrao();
+    if (!mounted) return;
+
+    // Se nao deu para apagar, nada muda: reconsultar com o padrao mostraria um
+    // ranking que a proxima abertura do app desmentiria.
+    if (resultado case Falha(:final erro)) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(erro.mensagem)));
+      return;
+    }
     await escopo.recomendacao.consultar(escopo.lista.lista);
   }
 }

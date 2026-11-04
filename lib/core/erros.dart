@@ -73,3 +73,19 @@ final class LocalizacaoIndisponivel extends ErroDeAplicacao {
   @override
   String get mensagem => 'A localizacao do aparelho esta desligada.';
 }
+
+/// O armazenamento do próprio aparelho não respondeu: aba anônima, dados do
+/// site bloqueados, cota cheia.
+///
+/// Não é erro de rede e não impede o app de funcionar — impede apenas que uma
+/// escolha do usuário sobreviva ao fechamento. A mensagem diz isso, porque
+/// "falhou" sem dizer o que se perdeu levaria a pessoa a tentar de novo sem
+/// motivo.
+final class ArmazenamentoIndisponivel extends ErroDeAplicacao {
+  const ArmazenamentoIndisponivel();
+
+  @override
+  String get mensagem =>
+      'Não consegui guardar nada neste aparelho. Sua escolha vale para esta '
+      'sessão, mas não ficará salva.';
+}

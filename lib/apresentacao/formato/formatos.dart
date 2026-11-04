@@ -24,6 +24,18 @@ abstract final class Formatos {
 
   static String porcentagem(double fracao) => '${(fracao * 100).round()}%';
 
+  /// Data curta, montada a mao em vez de com `DateFormat`.
+  ///
+  /// `DateFormat('dd/MM/yyyy', 'pt_BR')` exige que os dados de locale do intl
+  /// tenham sido carregados (`initializeDateFormatting`), e sem isso falha em
+  /// tempo de execucao. Para um padrao que e so a ordem dos campos, carregar
+  /// tabela de locale seria pagar caro por nada.
+  static String data(DateTime quando) {
+    final dia = quando.day.toString().padLeft(2, '0');
+    final mes = quando.month.toString().padLeft(2, '0');
+    return '$dia/$mes/${quando.year}';
+  }
+
   /// "7 de 7 itens" e mais legivel que "100% de completude" na lista.
   static String completude(double fracao, int totalDeItens) {
     final cobertos = (fracao * totalDeItens).round();

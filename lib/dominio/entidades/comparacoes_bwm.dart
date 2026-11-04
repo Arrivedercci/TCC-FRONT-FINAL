@@ -37,8 +37,10 @@ class ComparacoesBwm {
   /// exista uma lista de valores podendo divergir da lista de significados.
   ///
   /// Os mesmos âncoras nas três perguntas, de propósito: variar as opções entre
-  /// elas enviesaria cada resposta de um jeito diferente, e as respostas
-  /// precisam ser comparáveis entre si e com as dos outros respondentes.
+  /// elas enviesaria cada resposta de um jeito diferente, e as três respostas
+  /// de uma pessoa precisam ser comparáveis entre si — é da relação entre elas
+  /// que sai o ξ. (Antes esta frase dizia "e com as dos outros respondentes",
+  /// o que supunha o painel descartado em 03/11; a razão de fundo não mudou.)
   ///
   /// 2, 4, 6 e 8 existem na escala de Saaty mas não têm âncora verbal. Ficam de
   /// fora do formulário porque oferecer número sem âncora pede ao respondente
