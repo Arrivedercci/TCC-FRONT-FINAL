@@ -39,8 +39,11 @@ class ControladorDeRecomendacao extends ChangeNotifier {
   /// minha localizacao" falha antes mesmo de pedir permissao, e sem origem a
   /// distancia sai do calculo e o ranking vira so preco. Este caminho mantem
   /// o app demonstravel sem fingir saber onde o usuario esta.
+  ///
+  /// Centro do recorte do censo de 10/11/2026 (o centro do proprio portal,
+  /// ~210 m do de 30/09, que era -12.964803 / -38.4369663).
   static const Coordenada origemDeReferencia =
-      Coordenada(latitude: -12.964803, longitude: -38.4369663);
+      Coordenada(latitude: -12.9666632, longitude: -38.4373196);
 
   final RecomendarMercados _recomendarMercados;
   final ObterLocalizacao _obterLocalizacao;
