@@ -7,7 +7,6 @@ import '../../app/rotas.dart';
 import '../../core/resultado.dart';
 import '../../dominio/entidades/lista_de_compras.dart';
 import '../../dominio/entidades/recomendacao.dart';
-import '../estado/controlador_de_recomendacao.dart';
 import '../estado/estado_de_carga.dart';
 import '../formato/formatos.dart';
 import '../tema/cores.dart';
@@ -136,7 +135,7 @@ class _ListaDeMercados extends StatelessWidget {
         _Pesos(pesos: recomendacao.pesos, estrategia: recomendacao.estrategia),
         if (recomendacao.nenhumMercadoCompleto) ...[
           const SizedBox(height: 14),
-          Aviso(
+          const Aviso(
             icone: Icons.warning_amber_outlined,
             titulo: 'Nenhuma cesta completa',
             texto: 'Os totais abaixo são parciais: cada um deixa de fora o '

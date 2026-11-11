@@ -48,27 +48,62 @@ enum SituacaoDaRecomendacao {
   nenhumAtingeCompletudeMinima,
 }
 
+/// De onde veio o preco desta linha da cesta.
+///
+/// Tres estados, nao duas flags. O app guardava `imputado` e `semReferencia`
+/// soltos, o que permite a combinacao `imputado && semReferencia`, que nao
+/// existe — e e o mesmo erro que a especificacao da ADR-013 4.1 cometeu no
+/// backend, onde o enum proposto tinha dois valores e o terceiro mudava a
+/// completude medida. Um enum fecha a porta na compilacao.
+enum OrigemDoItem {
+  /// O mercado vende; `marcaEscolhida` diz qual marca foi contada.
+  local,
+
+  /// Nenhuma marca aceita existe aqui; entrou pela mediana regional (ADR-007).
+  /// Conta no custo e desconta na completude.
+  imputado,
+
+  /// Nao ha preco nem aqui nem na mediana. Fica fora do custo E do denominador
+  /// da completude, para nao punir o mercado por uma lacuna da base — e por
+  /// isso precisa ser dito, senao o item some da cesta sem explicacao.
+  semReferencia,
+}
+
 /// Uma linha da cesta: de onde veio o total.
-///
-/// Tres estados, e a diferenca entre eles muda o que a tela diz:
-///
-/// - **vendido aqui** — preco presente, `imputado` falso;
-/// - **imputado** — o mercado nao vende; entrou pela mediana regional
-///   (ADR-007). Conta no custo e desconta na completude;
-/// - **sem referencia** — nao ha preco em lugar nenhum da base. Fica fora do
-///   custo E da completude, e por isso precisa ser dito: senao o item some da
-///   cesta sem explicacao.
 class ItemDaCesta {
   const ItemDaCesta({
-    required this.gtin,
     required this.quantidade,
-    required this.imputado,
-    required this.semReferencia,
+    required this.origem,
+    this.gtin,
+    this.chaveId,
+    this.rotulo,
+    this.marcaEscolhida,
     this.precoUnitario,
     this.subtotal,
   });
 
-  final int gtin;
+  /// O GTIN desta linha. Em modo SKU e sempre o pedido, inclusive quando
+  /// imputado. Em modo classe e a marca que venceu NESTE mercado, e vem NULO
+  /// quando o item foi imputado: nao houve escolha, e preencher diria que o
+  /// mercado vende algo que ele nao vende.
+  final int? gtin;
+
+  /// A identidade do item no pedido: GTIN em texto, ou slug da classe. Nula em
+  /// resposta de servidor anterior a V2, e e por isso que a tela cai no `gtin`.
+  final String? chaveId;
+
+  /// "Leite UHT integral 1 L". Vem do servidor desde a V2 — antes a tela tinha
+  /// de buscar na lista do usuario, o que falhava para item removido depois da
+  /// consulta.
+  final String? rotulo;
+
+  /// A marca contada NESTE mercado. Nula quando imputado, e nula no modo SKU
+  /// de servidor antigo. Mostra-la nao e opcional (ADR-013 4.2): o mesmo item
+  /// pode ser Betania num mercado e Itambe no outro, e somar isso sem dizer
+  /// qual marca entrou esconde do usuario uma substituicao que ele talvez nao
+  /// aceite.
+  final String? marcaEscolhida;
+
   final int quantidade;
 
   /// Nulo quando nao ha preco. Ja arredondado a dois decimais pelo servidor,
@@ -77,10 +112,27 @@ class ItemDaCesta {
 
   final double? subtotal;
 
-  final bool imputado;
-  final bool semReferencia;
+  final OrigemDoItem origem;
 
-  bool get vendidoAqui => !imputado && !semReferencia;
+  bool get vendidoAqui => origem == OrigemDoItem.local;
+
+  bool get imputado => origem == OrigemDoItem.imputado;
+
+  bool get semReferencia => origem == OrigemDoItem.semReferencia;
+
+  /// O id para olhar na lista do usuario, quando o servidor nao mandou rotulo.
+  String get idParaLista => chaveId ?? '${gtin ?? ''}';
+
+  /// O que a tela mostra quando nem o servidor mandou rotulo nem a lista do
+  /// usuario tem o item — caso de produto removido depois da consulta.
+  ///
+  /// Nao monta "GTIN null": em modo classe com item imputado o gtin E nulo de
+  /// direito, e ali o slug e a unica identificacao honesta que existe.
+  String get rotuloOuId {
+    if (rotulo != null && rotulo!.isNotEmpty) return rotulo!;
+    if (gtin != null) return 'GTIN $gtin';
+    return idParaLista;
+  }
 }
 
 class MercadoRecomendado {
@@ -94,6 +146,7 @@ class MercadoRecomendado {
     required this.distanciaKm,
     required this.completude,
     required this.itensFaltantes,
+    this.itensFaltantesIds = const [],
     required this.criterioQueMaisPesou,
     required this.contribuicoes,
   });
@@ -123,8 +176,15 @@ class MercadoRecomendado {
   /// Fracao da lista que o mercado cobre, entre 0 e 1.
   final double completude;
 
-  /// GTINs que faltam. O nome de cada um esta na lista do usuario.
+  /// GTINs que faltam. CAMPO LEGADO: so entra item cuja chave e um SKU,
+  /// porque classe nao tem GTIN. Mantido com o tipo que sempre teve — o app
+  /// faz `(gtin as num).toInt()` em cada elemento, e trocar por texto o
+  /// derrubaria em toda consulta.
   final List<int> itensFaltantes;
+
+  /// TODOS os faltantes, por chaveId: GTIN em texto, ou slug da classe. Vazia
+  /// em resposta de servidor anterior a V2.
+  final List<String> itensFaltantesIds;
 
   /// O criterio que mais pesou CONTRA este mercado: o que mais tirou nota.
   /// Nao e o ponto forte dele.
@@ -134,7 +194,11 @@ class MercadoRecomendado {
   /// cada uma vai de zero ate o peso do criterio.
   final Map<Criterio, double> contribuicoes;
 
-  bool get cestaCompleta => itensFaltantes.isEmpty;
+  /// Os DOIS precisam estar vazios. `itensFaltantes` cobre servidor antigo e
+  /// modo SKU; `itensFaltantesIds` cobre classe, que nao aparece no primeiro.
+  /// Olhar so um deles marcaria como completa uma cesta a que falta uma classe.
+  bool get cestaCompleta =>
+      itensFaltantes.isEmpty && itensFaltantesIds.isEmpty;
 
   /// A nota na escala 0..1, que e a que as barras desenham.
   double get notaNormalizada => (nota / 100).clamp(0.0, 1.0);

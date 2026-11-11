@@ -1,3 +1,5 @@
+import '../../dominio/entidades/chave_da_lista.dart';
+import '../../dominio/entidades/lista_de_compras.dart';
 import '../../dominio/entidades/pedido_de_recomendacao.dart';
 import '../../dominio/entidades/recomendacao.dart';
 
@@ -17,8 +19,7 @@ abstract final class PedidoDto {
   /// dele (a elicitacao de referencia do autor).
   static Map<String, Object?> paraJson(PedidoDeRecomendacao pedido) => {
         'itens': [
-          for (final item in pedido.lista.itens)
-            {'gtin': item.produto.gtin, 'quantidade': item.quantidade},
+          for (final item in pedido.lista.itens) _item(item),
         ],
         'latitude': pedido.origem.latitude,
         'longitude': pedido.origem.longitude,
@@ -33,6 +34,34 @@ abstract final class PedidoDto {
             'preco': pedido.pesos!.preco,
             'distancia': pedido.pesos!.distancia,
             'completude': pedido.pesos!.completude,
+          },
+      };
+
+  /// Uma das tres formas do item (ADR-013 5).
+  ///
+  /// O modo SKU sai BYTE A BYTE como saia antes da V2 — `{gtin, quantidade}` —
+  /// e isso nao e nostalgia: e a prova de que a mudanca e aditiva. O servidor
+  /// recebe de um app novo com lista de SKUs exatamente o que recebia do
+  /// antigo, logo o experimento da ADR-013 continua comparavel.
+  ///
+  /// `gtinsAceitos` so vai quando o usuario RESTRINGIU. Classe inteira manda
+  /// so o slug e deixa o servidor expandir, porque a classe pode ter ganhado
+  /// uma marca desde a ultima vez que o app a leu, e mandar a lista velha
+  /// congelaria o conjunto aceito numa foto antiga sem ninguem pedir.
+  static Map<String, Object?> _item(ItemDaLista item) =>
+      switch (item.chave) {
+        ItemPorSku(:final produto) => {
+            'gtin': produto.gtin,
+            'quantidade': item.quantidade,
+          },
+        // Variavel TIPADA no padrao, e nao campos destruturados: `aceitaTodas`
+        // existe em ItemPorClasse e nao em ChaveDaLista, e dentro do switch a
+        // variavel original continua com o tipo da base.
+        final ItemPorClasse chave => {
+            'classe': chave.classe.slug,
+            if (!chave.aceitaTodas)
+              'gtinsAceitos': chave.gtinsAceitos.toList()..sort(),
+            'quantidade': item.quantidade,
           },
       };
 }
@@ -85,16 +114,48 @@ abstract final class RecomendacaoDto {
       };
 
   static ItemDaCesta _item(Map<String, Object?> json) => ItemDaCesta(
-        gtin: (json['gtin'] as num?)?.toInt() ?? 0,
+        // Nulo e um valor legitimo aqui: em modo classe, item imputado nao tem
+        // marca vencedora. Era `?? 0`, e zero afirmaria um GTIN que nao existe.
+        gtin: (json['gtin'] as num?)?.toInt(),
+        chaveId: json['chaveId'] as String?,
+        rotulo: json['rotulo'] as String?,
+        marcaEscolhida: json['marcaEscolhida'] as String?,
         quantidade: (json['quantidade'] as num?)?.toInt() ?? 1,
         precoUnitario: (json['precoUnitario'] as num?)?.toDouble(),
         subtotal: (json['subtotal'] as num?)?.toDouble(),
-        imputado: json['imputado'] as bool? ?? false,
-        semReferencia: json['semReferencia'] as bool? ?? false,
+        origem: _origem(json),
       );
+
+  /// `origem` e a fonte da verdade; as duas flags sao o caminho de volta para
+  /// resposta de servidor anterior a V2.
+  ///
+  /// Quando as duas flags vem verdadeiras — combinacao que o servidor nunca
+  /// produz, mas que o formato antigo permitia escrever — vale
+  /// `semReferencia`, que e o estado conservador: ele tira o item do custo e do
+  /// denominador da completude, em vez de cobrar o usuario por um preco que
+  /// talvez nao exista.
+  ///
+  /// Valor desconhecido FALHA, pelo mesmo motivo de `_situacao`: um estado novo
+  /// do servidor virando `local` por descuido diria que o mercado vende algo
+  /// que ele nao vende, e isso entra na conta da cesta.
+  static OrigemDoItem _origem(Map<String, Object?> json) {
+    final bruto = json['origem'];
+    if (bruto == null) {
+      if (json['semReferencia'] == true) return OrigemDoItem.semReferencia;
+      if (json['imputado'] == true) return OrigemDoItem.imputado;
+      return OrigemDoItem.local;
+    }
+    return switch (bruto) {
+      'LOCAL' => OrigemDoItem.local,
+      'IMPUTADO' => OrigemDoItem.imputado,
+      'SEM_REFERENCIA' => OrigemDoItem.semReferencia,
+      _ => throw FormatException('origem desconhecida: $bruto'),
+    };
+  }
 
   static MercadoRecomendado _mercado(Map<String, Object?> json) {
     final faltantes = json['itensFaltantes'];
+    final faltantesIds = json['itensFaltantesIds'];
     final contribuicoes = json['contribuicoes'];
     final itens = json['itens'];
     return MercadoRecomendado(
@@ -112,6 +173,10 @@ abstract final class RecomendacaoDto {
       itensFaltantes: [
         if (faltantes is List)
           for (final gtin in faltantes) (gtin as num).toInt(),
+      ],
+      itensFaltantesIds: [
+        if (faltantesIds is List)
+          for (final id in faltantesIds) '$id',
       ],
       criterioQueMaisPesou: _criterio(json['criterioQueMaisPesou']),
       contribuicoes: {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/escopo_do_app.dart';
 import '../../app/rotas.dart';
+import '../../dominio/entidades/chave_da_lista.dart';
 import '../../dominio/entidades/lista_de_compras.dart';
 import '../../dominio/entidades/prioridades.dart';
 import '../estado/controlador_da_lista.dart';
@@ -9,6 +10,7 @@ import '../estado/estado_de_carga.dart';
 import '../tema/cores.dart';
 import '../tema/tema_mercador.dart';
 import '../widgets/botoes.dart';
+import '../widgets/folha_de_marcas.dart';
 import '../widgets/seletor_de_quantidade.dart';
 
 /// Tela inicial: montar a cesta.
@@ -331,38 +333,91 @@ class _Linha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estilos = Theme.of(context).textTheme;
-    final produto = item.produto;
+    // A CHAVE, e nao o produto: `item.produto` e nulo em modo classe, porque
+    // ali nao existe um produto — existe um conjunto de marcas aceitas, e qual
+    // delas sera comprada e resposta do servidor, por mercado.
+    final chave = item.chave;
+    final deClasse = chave is ItemPorClasse && chave.aceitaEscolhaDeMarca;
+
+    final texto = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          chave.rotulo,
+          style: estilos.titleMedium,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        if (chave.detalhe.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  chave.detalhe,
+                  style: estilos.bodySmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              // A seta e o que diz que o detalhe e tocavel. Sem ela, "3 marcas"
+              // parece informacao e nao controle, e ninguem descobre que pode
+              // restringir — que e a mitigacao da ressalva da ADR-013 10.
+              if (deClasse) ...[
+                const SizedBox(width: 3),
+                const Icon(
+                  Icons.expand_more,
+                  size: 15,
+                  color: Cores.tintaSuave,
+                ),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  produto.rotulo,
-                  style: estilos.titleMedium,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (produto.detalhe.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(produto.detalhe, style: estilos.bodySmall),
-                ],
-              ],
-            ),
+            child: deClasse
+                ? Semantics(
+                    button: true,
+                    label: 'Escolher marcas de ${chave.rotulo}',
+                    child: InkWell(
+                      onTap: () => _escolherMarcas(context, chave),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: texto,
+                      ),
+                    ),
+                  )
+                : texto,
           ),
           const SizedBox(width: 10),
           SeletorDeQuantidade(
             quantidade: item.quantidade,
-            rotuloDoProduto: produto.rotulo,
-            aoDiminuir: () => lista.diminuir(produto.gtin),
-            aoAumentar: () => lista.aumentar(produto.gtin),
+            rotuloDoProduto: chave.rotulo,
+            aoDiminuir: () => lista.diminuir(chave.id),
+            aoAumentar: () => lista.aumentar(chave.id),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _escolherMarcas(
+    BuildContext context,
+    ItemPorClasse chave,
+  ) async {
+    final aceitos = await abrirFolhaDeMarcas(context, chave: chave);
+    // Nulo e fechar sem confirmar, que nao e o mesmo que aceitar o que estava
+    // marcado na hora. Conjunto vazio nao chega aqui — a folha desabilita a
+    // ultima caixa —, e se chegasse `restringirMarcas` o ignoraria.
+    if (aceitos == null) return;
+    lista.restringirMarcas(chave.id, aceitos);
   }
 }

@@ -74,8 +74,8 @@ void main() {
   });
 
   group('RecomendarMercados', () {
-    final pedidoVazio = PedidoDeRecomendacao(
-      lista: const ListaDeCompras.vazia(),
+    const pedidoVazio = PedidoDeRecomendacao(
+      lista: ListaDeCompras.vazia(),
       origem: _origem,
       raioKm: 3,
     );

@@ -47,7 +47,7 @@ void main() {
 
     expect(resultado, isA<Sucesso<List<Produto>>>());
     expect((resultado as Sucesso<List<Produto>>).valor.single.gtin,
-        7898403782387);
+        7898403782387,);
   });
 
   test('socket fechado vira SemConexao, nao excecao solta', () async {

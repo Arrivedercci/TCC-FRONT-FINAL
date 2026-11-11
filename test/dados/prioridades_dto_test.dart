@@ -99,7 +99,7 @@ void main() {
           'preco': 0.5,
           'distancia': 0.3,
           'completude': 0.3,
-        })),
+        }),),
         throwsA(isA<FormatException>()),
       );
     });
@@ -110,7 +110,7 @@ void main() {
           'preco': -0.1,
           'distancia': 0.4,
           'completude': 0.7,
-        })),
+        }),),
         throwsA(isA<FormatException>()),
       );
     });
@@ -122,7 +122,7 @@ void main() {
         () => PrioridadesDto.doJson(com('pesos', {
           'preco': 0.3,
           'completude': 0.7,
-        })),
+        }),),
         throwsA(isA<FormatException>()),
       );
     });
@@ -163,7 +163,7 @@ void main() {
           'melhorSobreMedio': 3,
           'melhorSobrePior': 5,
           'medioSobrePior': 3,
-        })),
+        }),),
         throwsA(isA<FormatException>()),
       );
     });
@@ -179,7 +179,7 @@ void main() {
           'melhorSobreMedio': 3,
           'melhorSobrePior': 5,
           'medioSobrePior': 3,
-        })),
+        }),),
         throwsA(isA<FormatException>()),
       );
     });
@@ -192,7 +192,7 @@ void main() {
           'melhorSobreMedio': 3,
           'melhorSobrePior': 12,
           'medioSobrePior': 3,
-        })),
+        }),),
         throwsA(isA<FormatException>()),
       );
     });

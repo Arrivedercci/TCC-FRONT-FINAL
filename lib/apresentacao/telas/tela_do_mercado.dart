@@ -4,6 +4,7 @@ import '../../app/escopo_do_app.dart';
 import '../../core/texto.dart';
 import '../../dominio/entidades/lista_de_compras.dart';
 import '../../dominio/entidades/recomendacao.dart';
+import '../../dominio/entidades/texto_de_classe.dart';
 import '../formato/formatos.dart';
 import '../tema/cores.dart';
 import '../tema/tema_mercador.dart';
@@ -102,7 +103,13 @@ class _Cesta extends StatelessWidget {
           Text('A conta', style: estilos.titleMedium),
           const SizedBox(height: 10),
           for (final item in mercado.itens)
-            _LinhaDaCesta(item: item, nome: lista.descricaoDe(item.gtin)),
+            _LinhaDaCesta(
+              item: item,
+              // O servidor manda o rotulo desde a V2. A lista do usuario e
+              // so a reserva, e ela falha justamente para item removido da
+              // lista depois da consulta.
+              nome: item.rotulo ?? lista.rotuloDe(item.idParaLista),
+            ),
           const Divider(height: 18),
           Row(
             children: [
@@ -148,6 +155,22 @@ class _LinhaDaCesta extends StatelessWidget {
   /// A segunda linha. Mostra a multiplicacao quando a quantidade e maior que
   /// um — e o que deixa a conta conferivel no olho, ja que o servidor garante
   /// que preco x quantidade fecha com o subtotal exatamente.
+  /// A marca contada NESTE mercado, quando o servidor a informou.
+  ///
+  /// Mostra-la nao e enfeite (ADR-013 4.2): numa classe com varias marcas, o
+  /// mesmo item da lista pode ser Betania aqui e Itambe no mercado de baixo, e
+  /// o censo de 10/11 mostra que a troca e a regra — outra marca e mais barata
+  /// que a Melitta em 27 de 48 lojas. Somar isso e mostrar so o total
+  /// esconderia do usuario uma substituicao que ele talvez nao aceite.
+  ///
+  /// Nula quando imputado, e ai nao ha marca a dizer: nenhuma marca aceita
+  /// estava neste mercado.
+  String? get _marca {
+    final marca = item.marcaEscolhida;
+    if (marca == null || marca.isEmpty || !item.vendidoAqui) return null;
+    return rotuloDeMarca(marca);
+  }
+
   String? get _detalhe {
     if (item.semReferencia) return 'sem preço na base — fora da conta';
 
@@ -160,7 +183,10 @@ class _LinhaDaCesta extends StatelessWidget {
           ? 'estimado — não vendido aqui'
           : '$multiplicacao estimado — não vendido aqui';
     }
-    return multiplicacao;
+
+    final marca = _marca;
+    if (marca == null) return multiplicacao;
+    return multiplicacao == null ? marca : '$marca · $multiplicacao';
   }
 
   @override
@@ -179,7 +205,7 @@ class _LinhaDaCesta extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // A API devolve so o GTIN; o nome vem da lista do usuario.
-                Text(nome ?? 'GTIN ${item.gtin}', style: estilos.bodyMedium),
+                Text(nome ?? item.rotuloOuId, style: estilos.bodyMedium),
                 if (detalhe != null) ...[
                   const SizedBox(height: 2),
                   Text(
@@ -398,7 +424,7 @@ class _Faltantes extends StatelessWidget {
                     // usuario. Se o produto foi tirado da lista depois da
                     // consulta, o codigo e o que sobra de honesto para exibir.
                     child: Text(
-                      lista.descricaoDe(gtin) ?? 'GTIN $gtin',
+                      lista.rotuloDe('$gtin') ?? 'GTIN $gtin',
                       style: estilos.bodyMedium,
                     ),
                   ),

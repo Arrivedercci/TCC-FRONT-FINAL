@@ -3,10 +3,12 @@ import '../dados/api/configuracao_da_api.dart';
 import '../dados/localizacao/servico_de_localizacao_geolocator.dart';
 import '../dados/persistencia/deposito_da_lista_em_preferencias.dart';
 import '../dados/persistencia/deposito_de_prioridades_em_preferencias.dart';
+import '../dados/repositorios/repositorio_de_classes_http.dart';
 import '../dados/repositorios/repositorio_de_origens_http.dart';
 import '../dados/repositorios/repositorio_de_pesos_http.dart';
 import '../dados/repositorios/repositorio_de_produtos_http.dart';
 import '../dados/repositorios/repositorio_de_recomendacoes_http.dart';
+import '../dominio/casos_de_uso/buscar_no_catalogo.dart';
 import '../dominio/casos_de_uso/buscar_produtos.dart';
 import '../dominio/casos_de_uso/elicitar_pesos.dart';
 import '../dominio/casos_de_uso/listar_origens.dart';
@@ -14,6 +16,7 @@ import '../dominio/casos_de_uso/obter_localizacao.dart';
 import '../dominio/casos_de_uso/recomendar_mercados.dart';
 import '../dominio/repositorios/deposito_da_lista.dart';
 import '../dominio/repositorios/deposito_de_prioridades.dart';
+import '../dominio/repositorios/repositorio_de_classes.dart';
 import '../dominio/repositorios/repositorio_de_origens.dart';
 import '../dominio/repositorios/repositorio_de_pesos.dart';
 import '../dominio/repositorios/repositorio_de_produtos.dart';
@@ -32,6 +35,7 @@ import '../dominio/repositorios/servico_de_localizacao.dart';
 class Dependencias {
   Dependencias._({
     required this.buscarProdutos,
+    required this.buscarNoCatalogo,
     required this.recomendarMercados,
     required this.obterLocalizacao,
     required this.listarOrigens,
@@ -48,6 +52,7 @@ class Dependencias {
     );
     return Dependencias.de(
       produtos: RepositorioDeProdutosHttp(http),
+      classes: RepositorioDeClassesHttp(http),
       recomendacoes: RepositorioDeRecomendacoesHttp(http),
       localizacao: const ServicoDeLocalizacaoGeolocator(),
       origens: RepositorioDeOrigensHttp(http),
@@ -62,6 +67,7 @@ class Dependencias {
   /// entrada dos testes: dubles entram aqui e nenhum outro arquivo muda.
   factory Dependencias.de({
     required RepositorioDeProdutos produtos,
+    required RepositorioDeClasses classes,
     required RepositorioDeRecomendacoes recomendacoes,
     required ServicoDeLocalizacao localizacao,
     required RepositorioDeOrigens origens,
@@ -72,6 +78,7 @@ class Dependencias {
   }) {
     return Dependencias._(
       buscarProdutos: BuscarProdutos(produtos),
+      buscarNoCatalogo: BuscarNoCatalogo(produtos, classes),
       recomendarMercados: RecomendarMercados(recomendacoes),
       obterLocalizacao: ObterLocalizacao(localizacao),
       listarOrigens: ListarOrigens(origens),
@@ -88,7 +95,15 @@ class Dependencias {
 
   /// A apresentacao recebe casos de uso, nao repositorios: assim ela nao tem
   /// como pular as regras que os casos de uso aplicam.
+  /// Busca so de SKU. CONTINUA EXISTINDO ao lado de `buscarNoCatalogo`, e nao
+  /// por indecisao: ela e o caso de uso que o experimento da ADR-013 chama de
+  /// "modo SKU", e manter os dois lado a lado no app e o que permite comparar
+  /// as duas buscas sem recompilar — do mesmo jeito que `WeightedScoring` e os
+  /// baselines convivem no backend (ADR-006).
   final BuscarProdutos buscarProdutos;
+
+  /// Busca de classes E de produtos sem classe, numa chamada so.
+  final BuscarNoCatalogo buscarNoCatalogo;
   final RecomendarMercados recomendarMercados;
   final ObterLocalizacao obterLocalizacao;
   final ListarOrigens listarOrigens;

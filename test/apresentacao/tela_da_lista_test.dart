@@ -4,6 +4,7 @@ import 'package:mercador_app/app/mercador_app.dart';
 import 'package:mercador_app/core/erros.dart';
 import 'package:mercador_app/core/resultado.dart';
 import 'package:mercador_app/dominio/entidades/localizacao.dart';
+import 'package:mercador_app/dominio/entidades/classe_de_produto.dart';
 import 'package:mercador_app/dominio/entidades/comparacoes_bwm.dart';
 import 'package:mercador_app/dominio/entidades/lista_de_compras.dart';
 import 'package:mercador_app/dominio/entidades/origem_sugerida.dart';
@@ -14,6 +15,7 @@ import 'package:mercador_app/dominio/entidades/produto.dart';
 import 'package:mercador_app/dominio/entidades/recomendacao.dart';
 import 'package:mercador_app/dominio/repositorios/deposito_da_lista.dart';
 import 'package:mercador_app/dominio/repositorios/deposito_de_prioridades.dart';
+import 'package:mercador_app/dominio/repositorios/repositorio_de_classes.dart';
 import 'package:mercador_app/dominio/repositorios/repositorio_de_origens.dart';
 import 'package:mercador_app/dominio/repositorios/repositorio_de_pesos.dart';
 import 'package:mercador_app/dominio/repositorios/repositorio_de_produtos.dart';
@@ -24,13 +26,22 @@ import 'package:mercador_app/dominio/repositorios/servico_de_localizacao.dart';
 ///
 /// Que este teste exista sem subir servidor, sem HTTP, sem GPS e sem
 /// armazenamento e a prova de que a inversao de dependencia funcionou:
-/// `Dependencias.de` aceita qualquer implementacao dos SETE contratos, e
-/// nenhuma tela sabe a diferenca. O setimo e o deposito de prioridades, e e
-/// por ele que passa a fronteira nova: a tela inicial afirma de quem sao os
-/// pesos, e quem responde isso e o que foi lido do aparelho.
+/// `Dependencias.de` aceita qualquer implementacao dos OITO contratos, e
+/// nenhuma tela sabe a diferenca. O setimo e o deposito de prioridades — e por
+/// ele que a tela inicial afirma de quem sao os pesos do ranking. O OITAVO,
+/// de 10/11, e o catalogo de classes (ADR-013): a busca passou a oferecer
+/// classes e produtos sem classe, e nenhuma tela sabe que sao dois endpoints.
 class _SemProdutos implements RepositorioDeProdutos {
   @override
   Future<Resultado<List<Produto>>> buscarPorTermo(String termo) async =>
+      const Sucesso([]);
+}
+
+class _SemClasses implements RepositorioDeClasses {
+  @override
+  Future<Resultado<List<ClasseDeProduto>>> buscarPorTermo(
+    String termo,
+  ) async =>
       const Sucesso([]);
 }
 
@@ -122,6 +133,7 @@ PrioridadesPersonalizadas _prioridadesGuardadas() => PrioridadesPersonalizadas(
 Dependencias _dependenciasDeTeste({Prioridades? prioridades}) =>
     Dependencias.de(
       produtos: _SemProdutos(),
+      classes: _SemClasses(),
       recomendacoes: _SemRecomendacoes(),
       localizacao: _LocalizacaoFixa(),
       origens: _SemOrigens(),

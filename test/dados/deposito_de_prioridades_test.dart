@@ -107,7 +107,7 @@ void main() {
       'xi': 0.0888,
       'ordemPreservada': true,
       'mereceRevisao': false,
-    }));
+    }),);
 
     expect(_valorDe(await _deposito.carregar()), isA<PrioridadesPadrao>());
     expect(await _lerBruto(), isNull);
@@ -128,7 +128,7 @@ void main() {
       'xi': 0.0888,
       'ordemPreservada': true,
       'mereceRevisao': false,
-    }));
+    }),);
 
     expect(_valorDe(await _deposito.carregar()), isA<PrioridadesPadrao>());
     expect(await _lerBruto(), isNull);
