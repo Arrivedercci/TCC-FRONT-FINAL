@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../dominio/entidades/chave_da_lista.dart';
+import '../../dominio/entidades/classe_de_produto.dart';
 import '../tema/cores.dart';
 import '../tema/tema_mercador.dart';
 import 'botoes.dart';
@@ -96,32 +97,7 @@ class _FolhaDeMarcasState extends State<_FolhaDeMarcas> {
               child: ListView(
                 shrinkWrap: true,
                 padding: EdgeInsets.zero,
-                children: [
-                  for (final membro in classe.membros)
-                    CheckboxListTile(
-                      value: _aceitos.contains(membro.gtin),
-                      onChanged: _aceitos.contains(membro.gtin) &&
-                              !_podeDesmarcar(membro.gtin)
-                          ? null
-                          : (marcado) => _alternar(
-                                membro.gtin,
-                                marcar: marcado ?? false,
-                              ),
-                      title: Text(membro.rotulo, style: estilos.bodyMedium),
-                      // O leitor de tela precisa do GTIN: duas marcas podem ter
-                      // o mesmo nome em apresentacoes diferentes, e o codigo e
-                      // o que as distingue de verdade.
-                      subtitle: Text(
-                        'GTIN ${membro.gtin}',
-                        style: estilos.bodySmall
-                            ?.copyWith(color: Cores.tintaSuave, fontSize: 11.5),
-                      ),
-                      activeColor: Cores.verde,
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      dense: true,
-                    ),
-                ],
+                children: _linhas(classe, estilos),
               ),
             ),
             const SizedBox(height: 6),
@@ -140,6 +116,44 @@ class _FolhaDeMarcasState extends State<_FolhaDeMarcas> {
         ),
       ),
     );
+  }
+
+  /// Uma linha por marca aceitavel.
+  ///
+  /// Em metodo e nao num `for` dentro da lista por causa da distincao: ela e
+  /// consultada duas vezes por linha (no texto e na decisao de mostrar), e um
+  /// `for` de colecao nao tem onde guardar o resultado.
+  List<Widget> _linhas(ClasseDeProduto classe, TextTheme estilos) {
+    final linhas = <Widget>[];
+    for (final membro in classe.membros) {
+      final marcado = _aceitos.contains(membro.gtin);
+      final distincao = classe.distincaoDe(membro.gtin);
+      linhas.add(
+        CheckboxListTile(
+          value: marcado,
+          onChanged: marcado && !_podeDesmarcar(membro.gtin)
+              ? null
+              : (valor) => _alternar(membro.gtin, marcar: valor ?? false),
+          title: Text(membro.rotulo, style: estilos.bodyMedium),
+          // A distincao vem primeiro quando existe: duas linhas "Betania" com
+          // o mesmo nome sao indistinguiveis, e escolher entre elas pelo GTIN
+          // e escolher no escuro. O codigo FICA, atras — e o que o leitor de
+          // tela tem de unico, e e o que a pessoa compara com a embalagem.
+          subtitle: Text(
+            distincao == null
+                ? 'GTIN ${membro.gtin}'
+                : '$distincao · GTIN ${membro.gtin}',
+            style: estilos.bodySmall
+                ?.copyWith(color: Cores.tintaSuave, fontSize: 11.5),
+          ),
+          activeColor: Cores.verde,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          dense: true,
+        ),
+      );
+    }
+    return linhas;
   }
 
   /// Diz o EFEITO da escolha, e nao so a contagem. Restringir a uma marca

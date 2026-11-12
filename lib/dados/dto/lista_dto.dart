@@ -47,7 +47,16 @@ abstract final class ListaDto {
               'quantidadeEmbalagem': classe.quantidadeEmbalagem,
               'membros': [
                 for (final m in classe.membros)
-                  {'gtin': '${m.gtin}', 'marca': m.marca},
+                  {
+                    'gtin': '${m.gtin}',
+                    'marca': m.marca,
+                    // Gravada junto: sem ela, a lista restaurada depois de
+                    // fechar o app volta com duas marcas de mesmo nome
+                    // indistinguiveis — o problema que a apresentacao resolve
+                    // reapareceria so na segunda sessao, que e a pior hora
+                    // para reaparecer.
+                    'apresentacao': m.apresentacao,
+                  },
               ],
             },
             // Gravado SEMPRE, inclusive quando sao todas as marcas. Omitir
@@ -99,8 +108,17 @@ abstract final class ListaDto {
         if (m is! Map<String, Object?>) continue;
         final gtin = int.tryParse('${m['gtin']}');
         if (gtin == null || gtin <= 0) continue;
+        final apresentacao = m['apresentacao'];
         membros.add(
-          MarcaDaClasse(gtin: gtin, marca: m['marca'] as String?),
+          MarcaDaClasse(
+            gtin: gtin,
+            marca: m['marca'] as String?,
+            // Lista gravada antes desta versao nao tem o campo: ausente e
+            // "nada a acrescentar", igual a vazio.
+            apresentacao: apresentacao is String && apresentacao.isNotEmpty
+                ? apresentacao
+                : null,
+          ),
         );
       }
     }

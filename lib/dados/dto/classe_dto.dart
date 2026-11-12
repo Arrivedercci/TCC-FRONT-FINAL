@@ -44,6 +44,14 @@ abstract final class ClasseDto {
     final gtin = int.tryParse('${json['gtin']}');
     if (gtin == null || gtin <= 0) return null;
     final marca = json['marca'];
-    return MarcaDaClasse(gtin: gtin, marca: marca is String ? marca : null);
+    final apresentacao = json['apresentacao'];
+    return MarcaDaClasse(
+      gtin: gtin,
+      marca: marca is String ? marca : null,
+      // Ausente ate a migracao V3 do servidor, e vazia se a curadoria nao
+      // transcreveu: os dois casos sao "nada a acrescentar", nao "texto vazio".
+      apresentacao:
+          apresentacao is String && apresentacao.isNotEmpty ? apresentacao : null,
+    );
   }
 }

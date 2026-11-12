@@ -57,63 +57,84 @@ class _Conteudo extends StatelessWidget {
   Widget build(BuildContext context) {
     final estilos = Theme.of(context).textTheme;
 
+    // O CONTEUDO ROLA, o rodape fica.
+    //
+    // Antes isto era um `Column` com `Spacer()` e nenhum widget de scroll — era
+    // a unica tela do app sem scroll. `Spacer` exige altura limitada, entao o
+    // conteudo nao rolava: quando passava da viewport ele era CORTADO, e o
+    // botao do rodape saia da tela. O sintoma aparecia "depois de escolher a
+    // localizacao" porque e ai que a tela fica mais alta — a lista de bairros
+    // chega e traz o paragrafo de tres linhas sobre a origem aproximada.
+    //
+    // Rodape fixo e nao rolando com o resto: "Ver mercados" e a acao principal
+    // da tela, e uma acao principal que exige rolar para ser encontrada e uma
+    // acao escondida.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
-          child: Text(
-            'A distância entra no cálculo com peso próprio. Sem um ponto de '
-            'partida, o ranking vira só preço.',
-            style: estilos.bodySmall,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: BotaoPrimario(
-            rotulo: controlador.temOrigem
-                ? 'Localização obtida'
-                : 'Usar minha localização',
-            icone: controlador.temOrigem
-                ? Icons.check_circle_outline
-                : Icons.my_location,
-            aoTocar: controlador.localizando
-                ? null
-                : () => _localizar(context, controlador),
-          ),
-        ),
-        if (controlador.localizando)
-          const Padding(
-            padding: EdgeInsets.only(top: 14),
-            child: Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+                  child: Text(
+                    'A distância entra no cálculo com peso próprio. Sem um ponto de '
+                    'partida, o ranking vira só preço.',
+                    style: estilos.bodySmall,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: BotaoPrimario(
+                    rotulo: controlador.temOrigem
+                        ? 'Localização obtida'
+                        : 'Usar minha localização',
+                    icone: controlador.temOrigem
+                        ? Icons.check_circle_outline
+                        : Icons.my_location,
+                    aoTocar: controlador.localizando
+                        ? null
+                        : () => _localizar(context, controlador),
+                  ),
+                ),
+                if (controlador.localizando)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 14),
+                    child: Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 18),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _SeletorDeBairro(controlador: controlador),
+                ),
+                const SizedBox(height: 26),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _SeletorDeRaio(controlador: controlador),
+                ),
+                const SizedBox(height: 22),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: Aviso(
+                    icone: Icons.lock_outline,
+                    texto: 'Sua localização não é guardada. Ela serve para calcular '
+                        'as distâncias desta consulta e é descartada junto com a '
+                        'resposta — não vai para o banco nem para os registros.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
             ),
           ),
-        const SizedBox(height: 18),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: _SeletorDeBairro(controlador: controlador),
         ),
-        const SizedBox(height: 26),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: _SeletorDeRaio(controlador: controlador),
-        ),
-        const SizedBox(height: 22),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20),
-          child: Aviso(
-            icone: Icons.lock_outline,
-            texto: 'Sua localização não é guardada. Ela serve para calcular '
-                'as distâncias desta consulta e é descartada junto com a '
-                'resposta — não vai para o banco nem para os registros.',
-          ),
-        ),
-        const Spacer(),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: BotaoPrimario(
