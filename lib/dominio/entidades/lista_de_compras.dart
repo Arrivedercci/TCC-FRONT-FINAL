@@ -133,6 +133,51 @@ class ListaDeCompras {
     });
   }
 
+  /// Troca o RETRATO guardado das classes pelo que o servidor diz agora.
+  ///
+  /// A lista guarda uma copia da classe — membros inclusive — para abrir sem
+  /// esperar a rede. Essa copia envelhece: a classe pode ganhar marca, perder
+  /// marca, ou ganhar um campo que nao existia quando ela foi gravada. Foi o
+  /// que aconteceu com `apresentacao` na migracao V3: item adicionado antes
+  /// dela continuaria, para sempre, mostrando duas marcas de mesmo nome sem
+  /// nada que as distinga, mesmo com o servidor ja mandando o texto.
+  ///
+  /// E o mesmo motivo pelo qual o PEDIDO manda so o slug e deixa o servidor
+  /// expandir (frontend-flutter-modo-classe.md 9). O que faltava era aplicar a
+  /// mesma regra ao que a tela DESENHA.
+  ///
+  /// Classe ausente do catalogo recebido fica como esta: pode ser rede ruim ou
+  /// servidor antigo, e apagar o item do usuario por causa disso perderia muito
+  /// mais do que manter um retrato velho.
+  ListaDeCompras atualizarClasses(Map<String, ClasseDeProduto> porSlug) {
+    if (porSlug.isEmpty) return this;
+    var trocou = false;
+    final novos = <ItemDaLista>[];
+    for (final item in _itens) {
+      final chave = item.chave;
+      final nova = chave is ItemPorClasse ? porSlug[chave.classe.slug] : null;
+      if (chave is! ItemPorClasse || nova == null || !nova.temMembros) {
+        novos.add(item);
+        continue;
+      }
+      trocou = true;
+      // Conjunto aceito vazio significa "todas" no construtor, que e a saida
+      // certa quando as marcas escolhidas sumiram todas da classe: a pessoa
+      // escolheu a CLASSE, e foi a restricao que ficou sem sentido.
+      novos.add(
+        item.comChave(
+          ItemPorClasse(
+            nova,
+            aceitos: chave.gtinsAceitos
+                .where(nova.todosOsGtins.contains)
+                .toSet(),
+          ),
+        ),
+      );
+    }
+    return trocou ? ListaDeCompras(novos) : this;
+  }
+
   /// Rotulo de EXIBICAO do item de um id que a lista contem.
   ///
   /// Devolve `chave.rotulo`, que e caixa de nome no modo SKU e o rotulo escrito

@@ -86,6 +86,18 @@ class ControladorDaLista extends ChangeNotifier {
   void restringirMarcas(String id, Set<int> aceitos) =>
       _substituir(_lista.restringirMarcas(id, aceitos));
 
+  /// Troca o retrato guardado das classes pelo catalogo atual.
+  ///
+  /// Recebe DADO PRONTO, um mapa de classes, e nao um caso de uso: este
+  /// controlador continua sem falar com a rede e sem conhecer caso de uso
+  /// nenhum. Quem busca o catalogo e a raiz de composicao, na abertura.
+  ///
+  /// Aplicado sobre a lista CORRENTE e nao sobre a que foi restaurada: entre a
+  /// leitura do disco e a resposta do servidor a pessoa pode ter mexido na
+  /// lista, e substitui-la inteira apagaria o que ela acabou de fazer.
+  void atualizarClasses(Map<String, ClasseDeProduto> porSlug) =>
+      _substituir(_lista.atualizarClasses(porSlug));
+
   void aumentar(String id) {
     final atual = _quantidadeDe(id);
     if (atual != null) alterarQuantidade(id, atual + 1);

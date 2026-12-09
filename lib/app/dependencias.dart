@@ -10,6 +10,7 @@ import '../dados/repositorios/repositorio_de_produtos_http.dart';
 import '../dados/repositorios/repositorio_de_recomendacoes_http.dart';
 import '../dominio/casos_de_uso/buscar_no_catalogo.dart';
 import '../dominio/casos_de_uso/buscar_produtos.dart';
+import '../dominio/casos_de_uso/catalogo_de_classes.dart';
 import '../dominio/casos_de_uso/elicitar_pesos.dart';
 import '../dominio/casos_de_uso/listar_origens.dart';
 import '../dominio/casos_de_uso/obter_localizacao.dart';
@@ -36,6 +37,7 @@ class Dependencias {
   Dependencias._({
     required this.buscarProdutos,
     required this.buscarNoCatalogo,
+    required this.catalogoDeClasses,
     required this.recomendarMercados,
     required this.obterLocalizacao,
     required this.listarOrigens,
@@ -79,6 +81,7 @@ class Dependencias {
     return Dependencias._(
       buscarProdutos: BuscarProdutos(produtos),
       buscarNoCatalogo: BuscarNoCatalogo(produtos, classes),
+      catalogoDeClasses: CatalogoDeClasses(classes),
       recomendarMercados: RecomendarMercados(recomendacoes),
       obterLocalizacao: ObterLocalizacao(localizacao),
       listarOrigens: ListarOrigens(origens),
@@ -104,6 +107,10 @@ class Dependencias {
 
   /// Busca de classes E de produtos sem classe, numa chamada so.
   final BuscarNoCatalogo buscarNoCatalogo;
+
+  /// O catalogo inteiro, para a lista guardada trocar o retrato velho das
+  /// classes pelo atual na abertura do app.
+  final CatalogoDeClasses catalogoDeClasses;
   final RecomendarMercados recomendarMercados;
   final ObterLocalizacao obterLocalizacao;
   final ListarOrigens listarOrigens;

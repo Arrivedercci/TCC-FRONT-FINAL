@@ -43,8 +43,26 @@ class _MercadorAppState extends State<MercadorApp> {
     super.initState();
     // Aqui e nao em didChangeDependencies: as dependencias vem do proprio
     // widget, nao da arvore, entao nao ha motivo para esperar.
-    unawaited(_lista.restaurar());
+    unawaited(_restaurarLista());
     unawaited(_prioridades.restaurar());
+  }
+
+  /// Restaura a lista e, logo depois, troca o retrato guardado das classes
+  /// pelo catalogo atual.
+  ///
+  /// Nesta ordem e nao em paralelo: atualizar uma lista que ainda nao chegou
+  /// nao faria nada. A espera e local — ler do proprio aparelho e questao de
+  /// milissegundos — e a lista ja aparece na tela antes de o catalogo chegar.
+  ///
+  /// A classe guardada envelhece: ganha marca, perde marca, ou ganha um campo
+  /// que nao existia quando foi gravada. Sem isto, um item adicionado antes da
+  /// migracao V3 mostraria para sempre duas marcas de mesmo nome sem nada que
+  /// as distinga, mesmo com o servidor ja mandando o texto.
+  Future<void> _restaurarLista() async {
+    await _lista.restaurar();
+    final catalogo = await widget.dependencias.catalogoDeClasses();
+    if (!mounted) return;
+    _lista.atualizarClasses(catalogo);
   }
 
   @override
