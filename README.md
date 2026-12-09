@@ -77,10 +77,6 @@ entra no `Info.plist` com o texto que o usuario vai ler ao conceder acesso.
 - **CEP como origem.** A tela de localizacao so oferece o GPS. Converter CEP em
   coordenada exige um servico de geocodificacao; o ViaCEP devolve o endereco,
   nao a latitude. Entra quando essa decisao for tomada.
-- **Detalhe item a item da cesta.** `MercadoRecomendado` traz o total, a
-  distancia, a completude e as contribuicoes, mas nao os precos por produto.
-  A tela de detalhe mostra o que existe em vez de inventar a tabela. Para ter
-  o desdobramento, o backend precisa devolver os itens avaliados.
 - **Bairro do mercado.** A resposta traz `cnpj` e `nome`; o bairro esta no
   banco e nao e serializado.
 - **Rota por rua.** A distancia e em linha reta ate o OSRM entrar (ADR-009).
